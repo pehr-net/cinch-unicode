@@ -7,14 +7,25 @@
   c. lines of random characters, against Python's own `unicodedata`, which is another implementation.
      Only characters its Unicode version has are used: Unicode promises those never change.
 
-Each is judged line by line, and once more with all lines as one string. Prints a count for each
-and the first failures; exits 0 when nothing failed.
+  d. bytes that may not be UTF-8: each of utf8_strings' short strings alone, and those of up to two bytes and
+     the named ones before, between and after a letter and its mark, against Python's own decoder;
+  e. hostile texts, of 100,000 and 200,000 characters: marks in the worst order for sorting, runs just past the
+     length at which the sort changes, one mark repeated, and the characters that grow most. The answers are
+     judged, and so are the instructions, by callgrind: twice the text may take 2.2 times as many at most, so
+     work that grows with the square of the length fails.
+
+a to c are judged line by line, and once more with all lines as one string. Prints a count for each and the
+first failures; exits 0 when nothing failed.
 """
 import os
 import random
+import re
 import subprocess
 import sys
 import unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from utf8_strings import broken, short_strings  # noqa: E402 -- python3 -I leaves the script's own directory off the path
 
 FORMS = ('nfc', 'nfd', 'nfkc', 'nfkd')
 # The columns each form of columns 1 to 5 must equal, by the file's header.
@@ -55,6 +66,110 @@ def random_lines(rng, n):
     return [(s, {f: unicodedata.normalize(f.upper(), s) for f in FORMS}) for s in out]
 
 
+def byte_cases():
+    """(form number, bytes), as the program's `bytes` takes them."""
+    around = (('', 'e\u0301'), ('e', '\u0301'), ('e\u0301', ''))
+    for s in short_strings():
+        yield 0, s
+    for s in (*short_strings(2), *map(bytes.fromhex, broken.values())):
+        for a, b in around:
+            for form in range(4):
+                yield form, a.encode() + s + b.encode()
+
+
+def judge_bytes(program, work):
+    cases = list(byte_cases())
+    path, out = f'{work}/bytes', f'{work}/bytes.out'
+    with open(path, 'wb') as f:
+        f.writelines(bytes([form]) + len(b).to_bytes(3, 'little') + b for form, b in cases)
+    subprocess.run([program, 'bytes', path, out], check=True, timeout=600)
+    with open(out, 'rb') as f:
+        got = f.read()
+    at, wrong, refused, newer = 0, [], 0, 0
+    for form, b in cases:
+        said, n = got[at] if at < len(got) else None, int.from_bytes(got[at + 1:at + 4], 'little')
+        answer = got[at + 4:at + 4 + n]
+        at += 4 + n
+        try:
+            text = b.decode('utf-8')
+        except UnicodeDecodeError:
+            refused += 1
+            ok = said == 0 and not answer
+        else:
+            if any(unicodedata.category(c) == 'Cn' for c in text):
+                newer += 1     # perhaps a character of a later Unicode: only that it is accepted is judged
+                ok = said in (1, 2)
+            else:
+                want = unicodedata.normalize(FORMS[form].upper(), text)
+                ok = answer == want.encode() and said == (2 if want == text else 1)
+        if not ok:
+            wrong.append((form, b, said, answer))
+    print(f'bytes: {len(cases) - len(wrong)} of {len(cases)} right; {refused} are not UTF-8, {newer} are judged on that alone')
+    for form, b, said, answer in wrong[:5]:
+        print('  ', FORMS[form], b.hex(' '), '-> said', said, answer.hex(' '))
+    return len(wrong) + (at != len(got))
+
+
+def hostile(n):
+    """Texts of about n characters, by name, each with the same characters in the order normalizing puts them."""
+    one = {}
+    for c in range(0x300, 0x20000):
+        if unicodedata.combining(chr(c)) and not unicodedata.decomposition(chr(c)):
+            one.setdefault(unicodedata.combining(chr(c)), chr(c))
+    down = [one[k] for k in sorted(one, reverse=True)]
+    order = lambda marks: ''.join(sorted(marks, key=unicodedata.combining))
+    each = n // len(down)
+    reverse = ''.join(m * each for m in down)
+    cycle = ''.join(down) * each
+    run = ''.join(down[:17])
+    runs = n // 18
+    texts = {'marks, classes falling': ('a' + reverse, 'a' + order(reverse)),
+             'marks, classes falling again and again': ('a' + cycle, 'a' + order(cycle)),
+             'runs of 17 marks': (('a' + run) * runs, ('a' + order(run)) * runs),
+             'one mark repeated': ('a' + '\u0301' * n,) * 2}
+    for name, c in (('U+FDFA', '\ufdfa'), ('U+1D160', '\U0001d160'), ('U+1F82', '\u1f82'), ('U+0390', '\u0390'), ('U+AC01', '\uac01')):
+        texts[f'{name} repeated'] = (c * n,) * 2
+    texts['U+1D160 and marks'] = ('\U0001d160\u0323\u0301' * (n // 3),) * 2
+    return texts
+
+
+def instructions(cmd):
+    r = subprocess.run(['valgrind', '--tool=callgrind', '--callgrind-out-file=/dev/null', *cmd],
+                       capture_output=True, text=True, timeout=900, check=False)
+    found = re.search(r'Collected : (\d+)', r.stderr)
+    if r.returncode or not found:
+        sys.exit(f'{cmd}: exit {r.returncode}\n{r.stderr[-2000:]}')
+    return int(found[1])
+
+
+def judge_hostile(program, work):
+    path, out, bad = f'{work}/hostile', f'{work}/hostile.out', 0
+    small, large = hostile(100_000), hostile(200_000)
+    with open(path, 'w', encoding='utf-8'):
+        pass
+    start = instructions([program, 'nfc', path, out])
+    for name, sizes in ((k, (small[k], large[k])) for k in small):
+        said = []
+        for form in FORMS:
+            took = []
+            for text, ordered in sizes:
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.write(text)
+                took.append(instructions([program, form, path, out]) - start)
+                with open(out, encoding='utf-8', newline='') as f:
+                    right = f.read() == unicodedata.normalize(form.upper(), ordered)
+                if not right:
+                    said.append(f'{form} WRONG at {len(text)} characters')
+                    bad += 1
+            grew = took[1] / took[0]
+            said.append(f'{form} {took[1] / len(sizes[1][0]):.0f} a character, {grew:.2f} times for twice the text')
+            if grew > 2.2:
+                said[-1] += ' TOO MANY'
+                bad += 1
+        print(f'hostile, {name}: ' + '; '.join(said))
+    return bad
+
+
 def main():
     program, test, work = sys.argv[1:4]
     os.makedirs(work, exist_ok=True)
@@ -70,7 +185,7 @@ def main():
         path, out = f'{work}/in{g}', f'{work}/out{g}'
         with open(path, 'w', encoding='utf-8', newline='') as f:
             f.write('\n'.join(c for c, _ in cases))
-        subprocess.run([program, path, out], check=True, timeout=600)
+        subprocess.run([program, 'lines', path, out], check=True, timeout=600)
         for form in FORMS:
             want = [w[form] for _, w in cases]
             got = {}
@@ -88,6 +203,7 @@ def main():
             for i in wrong[:3]:
                 print('  ', *(' '.join(f'{ord(c):04X}' for c in s) for s in (cases[i][0], '->', lines[i] if i < len(lines) else '', 'want', want[i])))
             bad += len(wrong) + misjudged + (not whole) + abs(extra)
+    bad += judge_bytes(program, work) + judge_hostile(program, work)
     print('conformance: ' + ('all right' if not bad else f'{bad} failures'))
     return 1 if bad else 0
 

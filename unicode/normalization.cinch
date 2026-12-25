@@ -19,7 +19,7 @@ import data/string as string
 import unicode/lookup (byte, entry, three, two, word)
 import unicode/normalization-data (leaf, mid, pairs, pool, records, top)
 
-export Form (..), nfc, nfd, nfkc, nfkd, normalize, is-normalized, combining-class
+export Form (..), nfc, nfd, nfkc, nfkd, normalize, is-normalized, normalize-bytes, is-normalized-bytes, combining-class
 
 -- | The four forms: composed or decomposed, by canonical or by compatibility mappings.
 data Form
@@ -161,6 +161,18 @@ normalize: Form -> String -> String
 normalize f s =
   let from = settled-until f s (string/byte-length-i64 s) (first-changed f) 0 0 0 in
   if from < 0 then s else from-start f s from
+
+-- | UTF-8 bytes in a form, as new bytes; None when they are not UTF-8.
+normalize-bytes: Form -> Bytes -> Option Bytes
+normalize-bytes f b = case string/from-bytes b of
+  Some s -> Some (string/to-bytes (normalize f s))
+  None -> None
+
+-- | Whether bytes are UTF-8 and in a form.
+is-normalized-bytes: Form -> Bytes -> Bool
+is-normalized-bytes f b = case string/from-bytes b of
+  Some s -> is-normalized f s
+  None -> False
 
 -- The characters of the text -----------------------------------------------------------------
 

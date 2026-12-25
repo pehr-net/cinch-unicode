@@ -15,19 +15,16 @@
 
 import data/bytes
 import data/core
-import data/string as string
 import route/lent (lent-at, lent-bytes, lent-out)
-import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, is-normalized, normalize)
+import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, is-normalized-bytes, normalize-bytes)
 
 given: Form -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
-given f text len out cap = case string/from-bytes (lent-bytes text len) of
-  Some s -> lent-out (string/to-bytes (normalize f s)) (lent-at out) cap
+given f text len out cap = case normalize-bytes f (lent-bytes text len) of
+  Some b -> lent-out b (lent-at out) cap
   None -> -1
 
 held: Form -> RawPtr U8 -> I64 -> I64
-held f text len = case string/from-bytes (lent-bytes text len) of
-  Some s -> if is-normalized f s then 1 else 0
-  None -> 0
+held f text len = if is-normalized-bytes f (lent-bytes text len) then 1 else 0
 
 nfc: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
 nfc text len out cap = given NFC text len out cap

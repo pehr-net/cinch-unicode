@@ -8,7 +8,11 @@ was in Unicode by its version, 16.0, and Unicode promises such answers never cha
 import hashlib
 import json
 import os
+import sys
 import unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from utf8_strings import broken  # noqa: E402 -- python3 -I leaves the script's own directory off the path
 
 FORMS = ('nfc', 'nfd', 'nfkc', 'nfkd')
 TEXTS = {
@@ -24,7 +28,8 @@ TEXTS = {
     'many-marks': 'a' + '\u0301\u0323\u05b0' * 100,
     'longer-than-lent': '\ufdfa' * 100,
 }
-NOT_UTF8 = {'cut-short': 'e282', 'surrogate': 'eda080', 'overlong': 'c0af', 'stray': '61ff'}
+# Around each malformed string of utf8_strings.broken: before a letter and its mark, between them, after them.
+PLACES = {'start': ('', 'e\u0301'), 'middle': ('e', '\u0301'), 'end': ('e\u0301', '')}
 
 
 def main():
@@ -36,10 +41,12 @@ def main():
             cases.append({'name': f'{form}/{name}', 'export': form, 'args': arg, 'output_len': len(want.encode()),
                           'output_sha256': hashlib.sha256(want.encode()).hexdigest()})
             cases.append({'name': f'is-{form}/{name}', 'export': f'is_{form}', 'args': arg, 'returns': int(want == text)})
-    for name, raw in NOT_UTF8.items():
-        for form in FORMS:
-            cases.append({'name': f'{form}/{name}', 'export': form, 'args': [{'hex': raw}], 'error': 1})
-            cases.append({'name': f'is-{form}/{name}', 'export': f'is_{form}', 'args': [{'hex': raw}], 'returns': 0})
+    for name, raw in broken.items():
+        for place, (before, after) in PLACES.items():
+            arg = [{'hex': before.encode().hex() + raw + after.encode().hex()}]
+            for form in FORMS if place == 'middle' else FORMS[:1]:
+                cases.append({'name': f'{form}/{name}-{place}', 'export': form, 'args': arg, 'error': 1})
+                cases.append({'name': f'is-{form}/{name}-{place}', 'export': f'is_{form}', 'args': arg, 'returns': 0})
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'routes', 'cases.json')
     with open(out, 'w', encoding='utf-8') as f:
         f.write('{"answers_from": "conformance/route_cases.py: Python\'s unicodedata", "cases": [\n'

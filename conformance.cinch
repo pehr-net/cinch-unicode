@@ -1,14 +1,24 @@
--- | Normalize a file for the judge (conformance/judge.py):
+-- | Normalize files for the judge (conformance/judge.py), one of
 --
---   conformance IN OUT
+--   conformance lines IN OUT
+--   conformance bytes IN OUT
+--   conformance FORM IN OUT
 --
--- IN is UTF-8 text, a case on each line. For each form (nfc, nfd, nfkc, nfkd) three files are
+-- `lines`: IN is UTF-8 text, a case on each line. For each form (nfc, nfd, nfkc, nfkd) three files are
 -- written: OUT.FORM.lines, each line normalized by itself; OUT.FORM.whole, the file normalized as one
 -- string; and OUT.FORM.is, one byte for each line, 1 when `is-normalized` says it is in the form and 0
 -- when not.
 --
+-- `bytes`: IN is records, each a byte for the form (0 to 3 in the order above), three for a length, least
+-- first, and that many bytes, which need not be UTF-8. OUT has a record for each: a byte, 0 not UTF-8, 1
+-- normalized, 2 the same and the input was in the form already; three for a length; and the answer.
+--
+-- FORM: OUT is the whole of IN, which is UTF-8, in that form.
+--
 -- Exit status: 0 all was written; 2 a file could not be read or written; 64 a bad command line.
 
+import data/bytes as bytes
+import data/bytes-builder as builder
 import data/list (Cons, List, Nil, map, reverse)
 import data/option (None, Option, Some)
 import data/path (from-string)
@@ -17,7 +27,7 @@ import data/string (String)
 import data/string as string
 import effect/fs (read, write)
 import effect/process (args)
-import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, is-normalized, normalize)
+import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, is-normalized, is-normalized-bytes, normalize, normalize-bytes)
 
 -- | The lines of s from i, before those in `seen`, last first. The text after the last newline is a line too.
 #[diverges]
@@ -58,15 +68,81 @@ all text out = do
   d <- one text lines out NFKD ".nfkd"
   if a && b && c && d then 0 else 2
 
+byte-at: Bytes -> I64 -> I64
+byte-at b i = if 0 <= i && i < bytes/len-i64 b then u8-to-i64 (bytes/get-u8-at b i) else 0
+
+-- | Bytes from..to of b, as far as they are there.
+part-of: Bytes -> I64 -> I64 -> Bytes
+part-of b from to =
+  if 0 <= from && from <= to && to <= bytes/len-i64 b then
+    let a = from-i64 from in
+    let z = from-i64 to in
+    if a <= z && z <= bytes/len b then
+      let n = z - a in
+      let out = bytes/new n in
+      let _ = bytes/copy-range out b 0 a n in
+      out
+    else bytes/new 0
+  else bytes/new 0
+
+form-of: I64 -> Form
+form-of n = if n == 0 then NFC else if n == 1 then NFD else if n == 2 then NFKC else NFKD
+
+-- | A record of an answer onto the output.
+push-record: builder/BytesBuilder %1 -> I64 -> Bytes -> builder/BytesBuilder
+push-record w said b =
+  let n = bytes/len-i64 b in
+  builder/push-bytes (builder/push-u32-le w (wrapping-i64-to-u32 (bit-or-i64 said (wrapping-shl-i64 n 8)))) b
+
+answered: builder/BytesBuilder %1 -> Form -> Bytes -> builder/BytesBuilder
+answered w f b = case normalize-bytes f b of
+  None -> push-record w 0 (bytes/new 0)
+  Some out -> push-record w (if is-normalized-bytes f b then 2 else 1) out
+
+-- | The records of b from i, answered.
+#[diverges]
+records-from: Bytes -> I64 -> builder/BytesBuilder %1 -> builder/BytesBuilder
+records-from b i w =
+  if bytes/len-i64 b <= i then w
+  else
+    let n = bit-or-i64 (byte-at b (wrapping-add-i64 i 1))
+          (bit-or-i64 (wrapping-shl-i64 (byte-at b (wrapping-add-i64 i 2)) 8) (wrapping-shl-i64 (byte-at b (wrapping-add-i64 i 3)) 16)) in
+    let start = wrapping-add-i64 i 4 in
+    let end = wrapping-add-i64 start n in
+    records-from b end (answered w (form-of (byte-at b i)) (part-of b start end))
+
+save-bytes: String -> Bytes -> [IO] Int
+save-bytes path b = do
+  wrote <- write (from-string path) b
+  case wrote of
+    Ok _ -> 0
+    Err _ -> 2
+
+one-form: Form -> Bytes -> String -> [IO] Int
+one-form f b out = case string/from-bytes b of
+  Some s -> save-bytes out (string/to-bytes (normalize f s))
+  None -> 2
+
+asked: String -> Bytes -> String -> [IO] Int
+asked what b out =
+  if what == "lines" then
+    case string/from-bytes b of
+      Some text -> all text out
+      None -> 2
+  else if what == "bytes" then save-bytes out (builder/finish (records-from b 0 (builder/with-capacity (bytes/len-i64 b))))
+  else if what == "nfc" then one-form NFC b out
+  else if what == "nfd" then one-form NFD b out
+  else if what == "nfkc" then one-form NFKC b out
+  else if what == "nfkd" then one-form NFKD b out
+  else 64
+
 main: [IO] Int
 main = do
   words <- args
   case words of
-    Ok (Cons path (Cons out Nil)) -> do
+    Ok (Cons what (Cons path (Cons out Nil))) -> do
       got <- read (from-string path)
       case got of
-        Ok b -> case string/from-bytes b of
-          Some text -> all text out
-          None -> 2
+        Ok b -> asked what b out
         Err _ -> 2
     _ -> 64

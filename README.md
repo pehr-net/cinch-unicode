@@ -58,8 +58,14 @@ python3 -I tools/unicode_tables.py UCD_DIR --check
 ## Running it
 
 Through [cinch-ports](../cinch-ports/README.md): `python3 ../cinch-ports/run.py stage3` runs the tests, and
-`conformance` judges the four forms by `NormalizationTest.txt`, by every other code point, and by Python's
-`unicodedata`.
+`conformance` judges the four forms, against other people's answers:
+
+- **Unicode's own test**, `NormalizationTest.txt`, and every code point it does not name. All of it is well-formed
+  and short.
+- **Random text**, against Python's `unicodedata`.
+- **Bytes that may not be UTF-8:** 1.26 million short strings, most malformed, alone and next to combining marks.
+- **Hostile lengths:** 100,000 and 200,000 characters of marks in the worst order for sorting, and of the characters
+  that grow most. The instructions are counted, and must not grow faster than the text.
 
 ## Licence
 
