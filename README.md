@@ -21,6 +21,13 @@ same a b = nfc a == nfc b        -- "e\u{301}" and "\u{E9}" are the same letter
 | Bidirectional text (UAX 9) | next |
 | Stream-safe text, normalizing a stream in pieces | not planned |
 
+## From Rust and Python
+
+`cinch-unicode.cinch` exports `nfc`, `nfd`, `nfkc`, `nfkd` and `is_nfc`, `is_nfd`, `is_nfkc`, `is_nfkd`, over UTF-8
+bytes; [docs/package-readme.md](docs/package-readme.md) is the page a user of the packages reads.
+`python3 ../cinch-ports/run.py exports` builds the wheel and the crate and runs `conformance/routes` from both.
+Not run yet.
+
 ## Unicode versions
 
 This library is at Unicode **18.0.0**. Cinch's own `data/unicode` (general category, scripts, case) is at

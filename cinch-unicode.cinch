@@ -1,0 +1,63 @@
+-- | cinch-unicode called from Rust and Python (cinch-bindings' docs/callable.md): the four Unicode
+-- normalization forms, and whether a text is in one.
+--
+-- The text is a byte string of UTF-8 the caller lends (`text`, `len`). nfc, nfd, nfkc and nfkd put
+-- their answer, UTF-8 too, into a buffer the caller lends (`out`, `cap`, route/lent) and return `n`:
+--
+-- - `0 <= n <= cap`: the answer is the `n` bytes written at `out`;
+-- - `n > cap`: nothing written, and the answer is `n` bytes, so the caller calls again with at least
+--   that much room;
+-- - `n < 0`: refused, `-n` saying why: 1 the bytes are not UTF-8.
+--
+-- is-nfc, is-nfd, is-nfkc and is-nfkd return 1 or 0. Bytes that are not UTF-8 are in no form: 0.
+--
+-- An answer is at most 3 times as long as the text for nfc and nfd, and 11 times for nfkc and nfkd.
+
+import data/bytes
+import data/core
+import data/string as string
+import route/lent (lent-at, lent-bytes, lent-out)
+import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, is-normalized, normalize)
+
+given: Form -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+given f text len out cap = case string/from-bytes (lent-bytes text len) of
+  Some s -> lent-out (string/to-bytes (normalize f s)) (lent-at out) cap
+  None -> -1
+
+held: Form -> RawPtr U8 -> I64 -> I64
+held f text len = case string/from-bytes (lent-bytes text len) of
+  Some s -> if is-normalized f s then 1 else 0
+  None -> 0
+
+nfc: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+nfc text len out cap = given NFC text len out cap
+
+nfd: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+nfd text len out cap = given NFD text len out cap
+
+nfkc: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+nfkc text len out cap = given NFKC text len out cap
+
+nfkd: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+nfkd text len out cap = given NFKD text len out cap
+
+is-nfc: RawPtr U8 -> I64 -> I64
+is-nfc text len = held NFC text len
+
+is-nfd: RawPtr U8 -> I64 -> I64
+is-nfd text len = held NFD text len
+
+is-nfkc: RawPtr U8 -> I64 -> I64
+is-nfkc text len = held NFKC text len
+
+is-nfkd: RawPtr U8 -> I64 -> I64
+is-nfkd text len = held NFKD text len
+
+foreign export ccall "cu_nfc" nfc: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+foreign export ccall "cu_nfd" nfd: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+foreign export ccall "cu_nfkc" nfkc: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+foreign export ccall "cu_nfkd" nfkd: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> [IO] I64
+foreign export ccall "cu_is_nfc" is-nfc: RawPtr U8 -> I64 -> I64
+foreign export ccall "cu_is_nfd" is-nfd: RawPtr U8 -> I64 -> I64
+foreign export ccall "cu_is_nfkc" is-nfkc: RawPtr U8 -> I64 -> I64
+foreign export ccall "cu_is_nfkd" is-nfkd: RawPtr U8 -> I64 -> I64

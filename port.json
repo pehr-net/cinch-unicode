@@ -1,15 +1,32 @@
 {
  "port": "cinch-unicode",
  "ship": [
+  "LICENSE",
+  "LICENSE.unicode",
+  "NOTICE",
+  "cinch-unicode.cinch",
   "conformance",
   "conformance.cinch",
+  "docs/package-readme.md",
   "main.cinch",
+  "package.toml",
   "port.json",
   "steps",
   "tools",
   "unicode",
   "upstream.json"
  ],
+ "sources": {
+  "cinch-bindings": {
+   "ship": [
+    "project"
+   ]
+  }
+ },
+ "exports": {
+  "module": "cinch-unicode.cinch",
+  "cases": "conformance/routes"
+ },
  "steps": {
   "cinch": {
    "help": "any cinch command in the tree, on the seed compiler, given after --",

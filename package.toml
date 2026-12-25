@@ -1,0 +1,33 @@
+# cinch-unicode as a Cinch package: Cinch's own manifest (schema 2). The version is the
+# repository's one number: a release moves it here and nowhere else.
+#
+# `modules` names none: a program's modules are found from its imports, and the seed compiler
+# refuses a manifest without the key.
+schema = 2
+name = "pehr-net/cinch-unicode"
+version = "0.1.0"
+description = "Unicode normalization (NFC, NFD, NFKC, NFKD) at Unicode 18.0.0, written in Cinch"
+# The code is Apache-2.0 and the table is made from Unicode's data files: NOTICE.
+license = "Apache-2.0 AND Unicode-3.0"
+license-file = "LICENSE"
+modules = []
+
+# What the kit's `package` step reads for the wheel and the crate (cinch-bindings'
+# project/README.md, "Publishing to PyPI and crates.io"). Cinch's tools ignore this table.
+[publish]
+readme = "docs/package-readme.md"
+notices = ["NOTICE", "LICENSE.unicode"]
+authors = ["Pehr Anderson"]
+# crates.io takes the first five keywords; PyPI takes them all.
+keywords = ["unicode", "normalization", "nfc", "text", "cinch", "nfd", "nfkc", "nfkd"]
+categories = ["internationalization", "text-processing"]
+# PyPI's trove classifiers, licence ones excepted: the licence is an SPDX expression.
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Internationalization",
+  "Topic :: Text Processing :: Linguistic",
+]
+requires-python = ">=3.9"
