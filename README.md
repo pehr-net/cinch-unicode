@@ -10,22 +10,22 @@ same: String -> String -> Bool
 same a b = nfc a == nfc b        -- "e\u{301}" and "\u{E9}" are the same letter
 ```
 
-**Status: the library compiles, and no test of it has run yet, so it is not known to give right answers.** This
-is work in progress and not a release.
+**Status: normalization compiles and passes its own test suite of 25 checks. It has not been judged by Unicode's
+conformance file yet.** This is work in progress and not a release.
 
 - **Written:** normalization, its test suite, a conformance judge, and the functions called from Rust and Python.
 - **Checked outside Cinch only:** the table is made from Unicode's own files and agrees with their derived
   properties, and a Python model of the method, its early check included, passes all 20,171 lines of `NormalizationTest.txt` 18.0.0. That
-  tests the table and the method, not the Cinch code.
+  tests the table and the method, not the Cinch code; the Cinch code's own conformance run is next.
 - **Claimed, not proved yet:** that every access is in bounds, no input reaches a trap, every loop ends, and
   nothing has an effect (`port.json`, `proofs/`). The prover has not run.
-- **Not done:** no test has run, and nothing is timed.
+- **Not done:** the calls from Rust and Python have not run, and nothing is timed.
 
 ## What works
 
 | Part | State |
 | --- | --- |
-| Normalization: NFC, NFD, NFKC, NFKD, `is-normalized` (UAX 15) | compiles, not tested |
+| Normalization: NFC, NFD, NFKC, NFKD, `is-normalized` (UAX 15) | passes its test suite; conformance not run |
 | IDNA (UTS 46) | next |
 | Grapheme, word and sentence boundaries (UAX 29) | next |
 | Line breaking (UAX 14) | next |
