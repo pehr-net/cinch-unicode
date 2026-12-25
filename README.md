@@ -15,7 +15,7 @@ not a release.
 
 - **Written:** normalization, its test suite, a conformance judge, and the functions called from Rust and Python.
 - **Checked outside Cinch only:** the table is made from Unicode's own files and agrees with their derived
-  properties, and a Python model of the method passes all 20,171 lines of `NormalizationTest.txt` 18.0.0. That
+  properties, and a Python model of the method, its early check included, passes all 20,171 lines of `NormalizationTest.txt` 18.0.0. That
   tests the table and the method, not the Cinch code.
 - **Not done:** no test has run, nothing is proved, and nothing is timed.
 
