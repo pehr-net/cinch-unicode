@@ -20,6 +20,7 @@
 import data/bytes as bytes
 import data/bytes-builder as builder
 import data/list (Cons, List, Nil, map, reverse)
+import data/nat as nat
 import data/option (None, Option, Some)
 import data/path (from-string)
 import data/result (Err, Ok, Result)
@@ -38,7 +39,7 @@ lines-from s n i seen =
   else lines-from s n (wrapping-add-i64 end 1) (Cons (part s i end) seen)
 
 part: String -> I64 -> I64 -> String
-part s a b = if 0 <= a && a <= b then string/slice-bytes s (from-i64 a) (from-i64 b) else ""
+part s a b = if 0 <= a && a <= b then string/slice-bytes s (nat/from-i64 a) (nat/from-i64 b) else ""
 
 said: Form -> String -> String
 said f s = if is-normalized f s then "1" else "0"
@@ -75,8 +76,8 @@ byte-at b i = if 0 <= i && i < bytes/len-i64 b then u8-to-i64 (bytes/get-u8-at b
 part-of: Bytes -> I64 -> I64 -> Bytes
 part-of b from to =
   if 0 <= from && from <= to && to <= bytes/len-i64 b then
-    let a = from-i64 from in
-    let z = from-i64 to in
+    let a = nat/from-i64 from in
+    let z = nat/from-i64 to in
     if a <= z && z <= bytes/len b then
       let n = z - a in
       let out = bytes/new n in
