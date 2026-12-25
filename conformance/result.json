@@ -1,0 +1,33 @@
+{
+ "suite": "Unicode's NormalizationTest-18.0.0.txt, and Python's unicodedata",
+ "passed": 6131679,
+ "total": 6131679,
+ "date": "2026-12-25",
+ "sections": {
+  "NormalizationTest, 20171 lines of 5 columns": {
+   "passed": 403420,
+   "total": 403420
+  },
+  "every other code point": {
+   "passed": 4379636,
+   "total": 4379636
+  },
+  "random lines against unicodedata 16.0.0, seed 20261225": {
+   "passed": 80000,
+   "total": 80000
+  },
+  "the same texts, all lines as one string": {
+   "passed": 12,
+   "total": 12
+  },
+  "short byte strings, most of them not UTF-8, against Python": {
+   "passed": 1268571,
+   "total": 1268571
+  },
+  "hostile texts: the answer, and instructions that grow no faster than the text": {
+   "passed": 40,
+   "total": 40
+  }
+ },
+ "port_commit": "e631d2964"
+}
