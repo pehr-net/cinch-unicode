@@ -13,7 +13,8 @@ publish = false
 name = "unicode_competitors"
 
 [dependencies]
-# (MIT OR Apache-2.0) AND Unicode-3.0; the release upstream.json pins.
+# (MIT OR Apache-2.0) AND Unicode-3.0; the release upstream.json pins. It brings in tinyvec (Zlib OR Apache-2.0
+# OR MIT) and tinyvec_macros (MIT OR Apache-2.0 OR Zlib), at the versions and checksums of routes/crates/Cargo.lock.
 unicode-normalization = "=0.1.26"
 
 [profile.release]
