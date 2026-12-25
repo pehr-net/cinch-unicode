@@ -59,7 +59,7 @@ checks =
     Check "16 marks" (run-ok 8),
     Check "18 marks" (run-ok 9),
     Check "200,000 marks" (run-ok 100000),
-    Check "combining classes" (combining-class 0x301 == 230 && combining-class 0x323 == 220 && combining-class 0x61 == 0 && combining-class 0x110000 == 0 && combining-class (0 - 1) == 0) ]
+    Check "combining classes" (combining-class 0x301 == 230 && combining-class 0x323 == 220 && combining-class 0x61 == 0 && combining-class 0x110000 == 0 && combining-class (-1) == 0) ]
 
 -- | Says each failing check and then the counts; 0 when none failed.
 run: List Check -> Nat -> Nat -> [IO] Int
