@@ -46,7 +46,7 @@ def implementations():
             "role": "rust", "package": "unicode-normalization",
             "version": record.crate_version(crates / "Cargo.lock", "unicode-normalization"),
             "build": record.cargo_profile(crates / "Cargo.toml"),
-            "via": "cinch-bindings' crates route, one call a case: the form collected into a String (competitors/src/lib.rs)"},
+            "via": "cinch-bindings' crates route, one call a case: the form collected into a String (competitors/src/lib.rs), the crate's quick check first"},
         # The route embeds the machine's own python3, the one that runs this script.
         "unicodedata": {"role": "python", "package": "unicodedata", "version": f"CPython {platform.python_version()}",
                         "via": f"cinch-bindings' pypi route, CPython embedded; its tables are Unicode {unicodedata.unidata_version}"},

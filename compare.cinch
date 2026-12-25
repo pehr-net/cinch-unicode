@@ -14,8 +14,9 @@
 --   nfc/marks         one letter with a long run of combining marks, never in order.
 --   is-nfc/composed   whether the text of nfc/composed is in NFC.
 --
--- Each library gets the text as its own string, whose encoding it takes as known to be good, and gives a
--- string back. The clock stops when it has; reading the answer's bytes and dropping it come after.
+-- Each library gets the text as its own string, made and its encoding checked before the clock starts, and
+-- gives a string back. The clock stops when it has; reading the answer's bytes and dropping it come after.
+-- Each looks first for a text that is in the form already. bench/checks.json says what each checks.
 --
 -- Prints one line per case, library and round: case, library, wall ns, the calling thread's CPU ns, the
 -- process's CPU ns, the CPU the call started and ended on, and the answer: how many bytes, -1 when they
@@ -37,6 +38,7 @@ foreign import ccall "portbench_thread_cpu_ns" thread-cpu-ns: [IO] I64
 foreign import ccall "portbench_process_cpu_ns" process-cpu-ns: [IO] I64
 foreign import ccall "portbench_cpu" cpu-now: [IO] I64
 foreign import ccall "unicode_competitors::rounds" rounds-from: I64 -> [IO] I64
+foreign import ccall "unicode_competitors::text" rs-text: Held -> [IO] Held
 foreign import ccall "unicode_competitors::nfc" rs-nfc: Held -> [IO] Held
 foreign import ccall "unicode_competitors::nfd" rs-nfd: Held -> [IO] Held
 foreign import ccall "unicode_competitors::nfkc" rs-nfkc: Held -> [IO] Held
@@ -112,19 +114,21 @@ held-size want h = do
 -- | One case: its name, our function, the crate's, Python's name for the form, and the text, as each library's own.
 data Case = {
   title: String, form: String -> String, crate: Held -> [IO] Held, py-form: Held,
-  text: String, py-text: Held, want: Bytes }
+  text: String, rs-text: Held, py-text: Held,
+  want: Bytes }
 
 make: String -> (String -> String) -> (Held -> [IO] Held) -> String -> String -> [IO] Case
 make title form crate name text = do
   f <- py-str name
+  r <- with-text text (\v -> rs-text v)
   t <- py-str text
   Case {
-    title = title, form = form, crate = crate, py-form = f, text = text, py-text = t, want = string/to-bytes (form text) }
+    title = title, form = form, crate = crate, py-form = f, text = text, rs-text = r, py-text = t, want = string/to-bytes (form text) }
 
 run-case: Case -> [IO] Unit
 run-case c = do
   _ <- timed c.title ours (\_ -> c.form c.text) (\s -> size c.want (string/to-bytes s))
-  _ <- with-text c.text (\t -> timed c.title rust (\_ -> c.crate t) (\h -> held-size c.want h))
+  _ <- timed c.title rust (\_ -> c.crate c.rs-text) (\h -> held-size c.want h)
   timed c.title python (\_ -> py-normalize c.py-form c.py-text) (\h -> held-size c.want h)
 
 run-cases: List Case -> [IO] Unit
@@ -139,7 +143,7 @@ run-is: Case -> [IO] Unit
 run-is c = do
   let title = "is-nfc/composed"
   _ <- timed title ours (\_ -> if is-normalized NFC c.text then 1 else 0) (\n -> n)
-  _ <- with-text c.text (\t -> timed title rust (\_ -> rs-is-nfc t) (\n -> n))
+  _ <- timed title rust (\_ -> rs-is-nfc c.rs-text) (\n -> n)
   timed title python (\_ -> py-is-normalized c.py-form c.py-text) (\n -> n)
 
 #[decreases(k)]

@@ -4,6 +4,7 @@
   "LICENSE",
   "LICENSE.unicode",
   "NOTICE",
+  "bench/checks.json",
   "bench/compare.py",
   "bench/record.py",
   "cinch-unicode.cinch",

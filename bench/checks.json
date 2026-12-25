@@ -5,13 +5,13 @@
     "the text is in the form already",
     "the answer is UTF-8"
    ],
-   "read": "unicode/normalization.cinch at bf2c11f, settled-until and from-start"
+   "read": "unicode/normalization.cinch, settled-until and from-start"
   },
   "unicode-normalization": {
    "checks": [
-    "the text is UTF-8"
+    "the text is in the form already"
    ],
-   "read": "unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+   "read": "unicode-normalization 0.1.26, src/quick_check.rs, is_nfc_quick and its like, called first by competitors/src/lib.rs"
   },
   "unicodedata": {
    "checks": [
@@ -25,13 +25,13 @@
    "checks": [
     "the text is in the form already"
    ],
-   "read": "unicode/normalization.cinch at bf2c11f, settled-until"
+   "read": "unicode/normalization.cinch, settled-until"
   },
   "unicode-normalization": {
    "checks": [
-    "the text is UTF-8"
+    "the text is in the form already"
    ],
-   "read": "unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+   "read": "unicode-normalization 0.1.26, src/quick_check.rs, is_nfc_quick and its like, called first by competitors/src/lib.rs"
   },
   "unicodedata": {
    "checks": [
@@ -45,13 +45,13 @@
    "checks": [
     "the text is in the form already"
    ],
-   "read": "unicode/normalization.cinch at bf2c11f, settled-until"
+   "read": "unicode/normalization.cinch, settled-until"
   },
   "unicode-normalization": {
    "checks": [
-    "the text is UTF-8"
+    "the text is in the form already"
    ],
-   "read": "unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+   "read": "unicode-normalization 0.1.26, src/quick_check.rs, is_nfc_quick and its like, called first by competitors/src/lib.rs"
   },
   "unicodedata": {
    "checks": [
@@ -65,14 +65,13 @@
    "checks": [
     "the text is in the form already"
    ],
-   "read": "unicode/normalization.cinch at bf2c11f, settled-until"
+   "read": "unicode/normalization.cinch, settled-until"
   },
   "unicode-normalization": {
    "checks": [
-    "the text is UTF-8",
     "the text is in the form already"
    ],
-   "read": "unicode-normalization 0.1.26, src/quick_check.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+   "read": "unicode-normalization 0.1.26, src/quick_check.rs, is_nfc"
   },
   "unicodedata": {
    "checks": [
