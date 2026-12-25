@@ -41,6 +41,35 @@ work in progress and not a release.
 bytes; [docs/package-readme.md](docs/package-readme.md) is the page a user of the packages reads.
 `python3 ../cinch-ports/run.py exports` builds the wheel and the crate and runs `conformance/routes` from both.
 
+## Feature coverage
+
+Of normalization alone. IDNA, text segmentation, line breaking and bidirectional text get lists of their own
+when they are written.
+
+<!-- coverage:begin -->
+Counted by function, against the Rust crate unicode-normalization 0.1.26, and Python 3.14's unicodedata where it has more: 42 public functions, of which 16 are planned here.
+
+| | of all functions | of the planned ones |
+|---|---|---|
+| Code | 21% (9 of 42) | 56% (9 of 16) |
+| Tests | 19% (8 of 42) | 50% (8 of 16) |
+| Proved safe | 21% (9 of 42) | 56% (9 of 16) |
+| Proved right | 0% (0 of 42) | 0% (0 of 16) |
+
+Code: we have it, for a program in Cinch; what Rust and Python can call is said elsewhere on this page. Tests: its answers were compared with the reference or an official test set. Proved safe: at least one of staying in bounds, never trapping and always ending is proved of it. Proved right: that it gives the right answer is proved. A type or a constant has nothing to prove, and is not ticked. Computed from the committed list and results, never typed in.
+
+**Not written yet:** `UnicodeNormalization: the four forms of a char`, `UnicodeNormalization::cjk_compat_variants and Replacements`, `char::decompose_canonical`, `char::decompose_compatible`, `char::decompose_cjk_compat_variants`, `char::compose`, `UNICODE_VERSION, and unicodedata.unidata_version`.
+
+**Left out on purpose:**
+
+- `UnicodeNormalization: the four forms of an iterator of chars`, `Decompositions and Recompositions: new_canonical, new_compatible and iterating`, `Decompositions and Recompositions: Display`: works on a stream of characters, a piece at a time, which is not planned; the forms here take and give whole strings
+- `is_nfc_quick`, `is_nfd_quick`, `is_nfkc_quick`, `is_nfkd_quick`, `IsNormalized: equality and Debug`: may answer Maybe; is-normalized makes the same quick pass and then settles it, so it always answers yes or no
+- `UnicodeNormalization::stream_safe and StreamSafe`, `is_nfc_stream_safe`, `is_nfd_stream_safe`, `is_nfc_stream_safe_quick`, `is_nfd_stream_safe_quick`: the Stream-Safe Text Process, which is not planned
+- `char::is_combining_mark`, `char::is_public_assigned`: read from the general category, which Cinch's own data/unicode gives, at Unicode 17.0.0
+- `unicodedata.name`, `unicodedata.lookup`, `unicodedata.decimal`, `unicodedata.digit`, `unicodedata.numeric`, `unicodedata.category`, `unicodedata.bidirectional`, `unicodedata.mirrored`, `unicodedata.east_asian_width`, `unicodedata.decomposition`: a property from the character database, not normalization
+- `unicodedata.ucd_3_2_0`: the character database as of Unicode 3.2.0, kept for an older standard of domain names
+<!-- coverage:end -->
+
 ## Unicode versions
 
 This library is at Unicode **18.0.0**. Cinch's own `data/unicode` (general category, scripts, case) is at
