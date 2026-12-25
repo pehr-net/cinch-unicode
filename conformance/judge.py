@@ -16,8 +16,12 @@
      work that grows with the square of the length fails.
 
 a to c are judged line by line, and once more with all lines as one string. Prints a count for each and the
-first failures; exits 0 when nothing failed.
+first failures; exits 0 when nothing failed. Given a fourth argument, writes the counts there as
+conformance/result.json holds them: a case is one text in one form, and passes when the answer and what
+`is-normalized` says of the text are both right.
 """
+import datetime
+import json
 import os
 import random
 import re
@@ -115,7 +119,8 @@ def judge_bytes(program, work):
     print(f'bytes: {len(cases) - len(wrong)} of {len(cases)} right; {refused} are not UTF-8, {newer} are judged on that alone')
     for form, b, said, answer in wrong[:5]:
         print('  ', FORMS[form], b.hex(' '), '-> said', said, answer.hex(' '))
-    return len(wrong) + (at != len(got))
+    whole = at == len(got)
+    return {'passed': (len(cases) - len(wrong)) if whole else 0, 'total': len(cases)}
 
 
 def hostile(n):
@@ -151,10 +156,10 @@ def instructions(cmd):
 
 
 def judge_hostile_one(program, work, start, number, name, sizes):
-    """One text's row and its failures; `sizes` holds each length's text and its right order."""
-    path, out, said, bad = f'{work}/hostile.{number}', f'{work}/hostile.{number}.out', [], 0
+    """One text's row and how many of the forms pass; `sizes` holds each length's text and its right order."""
+    path, out, said, passed = f'{work}/hostile.{number}', f'{work}/hostile.{number}.out', [], 0
     for form in FORMS:
-        took = []
+        took, ok = [], True
         for text, ordered in sizes:
             with open(path, 'w', encoding='utf-8', newline='') as f:
                 f.write(text)
@@ -163,13 +168,14 @@ def judge_hostile_one(program, work, start, number, name, sizes):
                 right = f.read() == unicodedata.normalize(form.upper(), ordered)
             if not right:
                 said.append(f'{form} WRONG at {len(text)} characters')
-                bad += 1
+                ok = False
         grew = took[1] / took[0]
         said.append(f'{form} {took[1] / len(sizes[1][0]):.0f} a character, {grew:.2f} times for twice the text')
         if grew > 2.2:
             said[-1] += ' TOO MANY'
-            bad += 1
-    return f'hostile, {name}: ' + '; '.join(said), bad
+            ok = False
+        passed += ok
+    return f'hostile, {name}: ' + '; '.join(said), passed
 
 
 def judge_hostile(program, work):
@@ -183,7 +189,7 @@ def judge_hostile(program, work):
                              [(i, k, (small[k], large[k])) for i, k in enumerate(small)]))
     for row, _ in rows:
         print(row)
-    return sum(bad for _, bad in rows)
+    return {'passed': sum(n for _, n in rows), 'total': len(rows) * len(FORMS)}
 
 
 def main():
@@ -192,12 +198,15 @@ def main():
     listed, part1, count = test_lines(test)
     others = [chr(c) for c in range(0x110000) if not 0xD800 <= c < 0xE000 and c != 10 and chr(c) not in part1]
     seed = 20261225
+    with open(test, encoding='utf-8') as f:
+        version = f.readline().strip('# \n')     # its first line names the file and its version
+    sections, whole_right = {}, 0
     groups = [(f'NormalizationTest, {count} lines of 5 columns', listed),
               ('every other code point', [(c, dict.fromkeys(FORMS, c)) for c in others]),
               (f'random lines against unicodedata {unicodedata.unidata_version}, seed {seed}',
                random_lines(random.Random(seed), 20000))]
-    bad = 0
     for g, (name, cases) in enumerate(groups):
+        passed = 0
         path, out = f'{work}/in{g}', f'{work}/out{g}'
         with open(path, 'w', encoding='utf-8', newline='') as f:
             f.write('\n'.join(c for c, _ in cases))
@@ -211,15 +220,28 @@ def main():
             lines = got['lines'].split('\n')
             wrong = [i for i, w in enumerate(want) if i >= len(lines) or lines[i] != w]
             said = ''.join('1' if c == w else '0' for (c, _), w in zip(cases, want))
-            misjudged = sum(a != b for a, b in zip(said, got['is'])) + abs(len(said) - len(got['is']))
+            misjudged = {i for i, c in enumerate(said) if got['is'][i:i + 1] != c}
             whole = got['whole'] == '\n'.join(want)
             extra = len(lines) - len(want)
-            print(f'{name}, {form}: {len(want) - len(wrong)} of {len(want)} right, is-normalized wrong {misjudged}, '
+            print(f'{name}, {form}: {len(want) - len(wrong)} of {len(want)} right, is-normalized wrong {len(misjudged)}, '
                   f'as one string {"right" if whole else "WRONG"}' + (f', {extra} lines too many' if extra else ''))
             for i in wrong[:3]:
                 print('  ', *(' '.join(f'{ord(c):04X}' for c in s) for s in (cases[i][0], '->', lines[i] if i < len(lines) else '', 'want', want[i])))
-            bad += len(wrong) + misjudged + (not whole) + abs(extra)
-    bad += judge_bytes(program, work) + judge_hostile(program, work)
+            passed += len(want) - len(misjudged.union(wrong))
+            whole_right += whole and not extra and len(got['is']) == len(want)
+        sections[name] = {'passed': passed, 'total': len(cases) * len(FORMS)}
+    sections['the same texts, all lines as one string'] = {'passed': whole_right, 'total': len(groups) * len(FORMS)}
+    sections['short byte strings, most of them not UTF-8, against Python'] = judge_bytes(program, work)
+    sections['hostile texts: the answer, and instructions that grow no faster than the text'] = judge_hostile(program, work)
+    passed, total = (sum(x[k] for x in sections.values()) for k in ('passed', 'total'))
+    if len(sys.argv) > 4:
+        made = {'suite': f"Unicode's {version}, and Python's unicodedata", 'passed': passed, 'total': total,
+                'date': datetime.datetime.now(datetime.UTC).date().isoformat(), 'sections': sections}
+        if os.environ.get('PORT_COMMIT'):
+            made['port_commit'] = os.environ['PORT_COMMIT']
+        with open(sys.argv[4], 'w', encoding='utf-8') as f:
+            f.write(json.dumps(made, indent=1) + '\n')
+    bad = total - passed
     print('conformance: ' + ('all right' if not bad else f'{bad} failures'))
     return 1 if bad else 0
 

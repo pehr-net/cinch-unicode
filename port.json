@@ -60,9 +60,16 @@
    "script": "steps/try.sh"
   },
   "conformance": {
-   "help": "the four forms judged by NormalizationTest.txt, every other code point, and Python's unicodedata, on a Stage 3 build; argument: the optimisation level (2); reads PORT_SRC/unicode",
+   "help": "the four forms judged by NormalizationTest.txt, every other code point, and Python's unicodedata, on a Stage 3 build; the counts into conformance/result.json; argument: the optimisation level (2); reads PORT_SRC/unicode",
    "sandbox": "build",
-   "script": "steps/conformance.sh"
+   "script": "steps/conformance.sh",
+   "bring_back": [
+    {
+     "from": "result.json",
+     "to": "conformance/",
+     "as": "file"
+    }
+   ]
   }
  },
  "proofs": {
