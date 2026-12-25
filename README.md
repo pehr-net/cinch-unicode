@@ -53,10 +53,12 @@ Counted by function, against the Rust crate unicode-normalization 0.1.26, and Py
 |---|---|---|
 | Code | 21% (9 of 42) | 37% (9 of 24) |
 | Tests | 19% (8 of 42) | 33% (8 of 24) |
-| Proved safe | 21% (9 of 42) | 37% (9 of 24) |
+| Proved in bounds | 21% (9 of 42) | 37% (9 of 24) |
+| Proved never to trap | 21% (9 of 42) | 37% (9 of 24) |
+| Proved to end | 21% (9 of 42) | 37% (9 of 24) |
 | Proved right | 0% (0 of 42) | 0% (0 of 24) |
 
-Code: we have it, for a program in Cinch; what Rust and Python can call is said elsewhere on this page. Tests: its answers were compared with the reference or an official test set. Proved safe: at least one of staying in bounds, never trapping and always ending is proved of it. Proved right: that it gives the right answer is proved. A type or a constant has nothing to prove, and is not ticked. Computed from the committed list and results, never typed in.
+Code: we have it, for a program in Cinch; what Rust and Python can call is said elsewhere on this page. Tests: its answers were compared with the reference or an official test set. The three proofs of safety are counted apart: in bounds (every read and write by index stays inside its buffer), never to trap, and always to end. All three hold of 21% (9 of 42), which is the one figure the results page gives. Proved right: that it gives the right answer is proved. A function with no read by index, or nothing that can trap, is ticked only where a claim covers it, and a type or a constant has nothing to prove and is not. Computed from the committed list and results, never typed in.
 
 **Not written yet:** `UnicodeNormalization: the four forms of a char`, `UnicodeNormalization: the four forms of an iterator of chars`, `Decompositions and Recompositions: new_canonical, new_compatible and iterating`, `Decompositions and Recompositions: Display`, `UnicodeNormalization::stream_safe and StreamSafe`, `is_nfc_stream_safe`, `is_nfd_stream_safe`, `is_nfc_stream_safe_quick`, `is_nfd_stream_safe_quick`, `UnicodeNormalization::cjk_compat_variants and Replacements`, `char::decompose_canonical`, `char::decompose_compatible`, `char::decompose_cjk_compat_variants`, `char::compose`, `UNICODE_VERSION, and unicodedata.unidata_version`.
 
