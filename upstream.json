@@ -1,0 +1,13 @@
+{
+ "upstreams": {
+  "normalization-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
+   "sha256": "25a50d816764b04abfb4a646d3eb2b2a803284c3873d9a06757b94fe4513dde3",
+   "licence": "Unicode-3.0",
+   "licence_file": null,
+   "roles": ["conformance-suite"],
+   "note": "Unicode's own test of the normalization forms. The hash is of the copy the crate icu_normalizer 2.4.0 carries, until the file is fetched from unicode.org.",
+   "reads": {"NormalizationTest.txt": "conformance/judge.py judges the four forms by it"}
+  }
+ }
+}

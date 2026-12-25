@@ -1,0 +1,16 @@
+cinch-unicode
+Copyright 2026 Pehr Anderson
+
+Licensed under the Apache License, Version 2.0; see LICENSE.
+
+unicode/normalization-data.cinch is made from data files of the Unicode Character Database,
+copyright Unicode, Inc., used under the Unicode License V3, whose text is LICENSE.unicode. That
+text goes with every copy of this library, source or built.
+
+unicode/normalization.cinch is written from Unicode Standard Annex 15 and chapter 3.11 of the
+Unicode Standard. No code is taken from another implementation. Unicode's test file is read at
+the pin in upstream.json and is not part of this repository. The steps, .gitignore and scratch/
+are copied from cinch-siphash (Apache-2.0, the same copyright).
+
+Unicode is a registered trademark of Unicode, Inc. in the United States and other countries.
+This library is not affiliated with or endorsed by Unicode, Inc. or the Cinch project.

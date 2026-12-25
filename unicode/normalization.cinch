@@ -1,0 +1,528 @@
+-- | Unicode normalization: the forms NFC, NFD, NFKC and NFKD of a string, and whether a string is
+-- in one. Written from UAX 15 and chapter 3.11 of the Unicode Standard; the tables are
+-- unicode/normalization-data.cinch, whose version upstream.json pins.
+--
+-- `nfc s` gives `s` itself, with nothing allocated, when one pass over it can tell that it is in the form
+-- already; so do the other three. Otherwise the text up to the first character in doubt is copied and
+-- the rest goes through four passes: decompose into a buffer of characters, order the combining marks,
+-- compose (NFC and NFKC), and write UTF-8.
+--
+-- Time is linear in the text, whatever it holds: a long run of combining marks is ordered by counting.
+
+import data/bytes as bytes
+import data/machine (
+  bit-and-i64, bit-and-u64, bit-or-i64, eq-u64, u32-to-i64, u8-to-i64, wrapping-add-i64, wrapping-i64-to-u32,
+  wrapping-i64-to-u64, wrapping-i64-to-u8, wrapping-mul-i64, wrapping-shl-i64, wrapping-shr-i64, wrapping-sub-i64)
+import data/nat as nat
+import data/string (String)
+import data/string as string
+import unicode/lookup (byte, entry, three, two, word)
+import unicode/normalization-data (leaf, mid, pairs, pool, records, top)
+
+export Form (..), nfc, nfd, nfkc, nfkd, normalize, is-normalized, combining-class
+
+-- | The four forms: composed or decomposed, by canonical or by compatibility mappings.
+data Form
+  | NFC: Form
+  | NFD: Form
+  | NFKC: Form
+  | NFKD: Form
+
+nfc: String -> String
+nfc s = normalize NFC s
+
+nfd: String -> String
+nfd s = normalize NFD s
+
+nfkc: String -> String
+nfkc s = normalize NFKC s
+
+nfkd: String -> String
+nfkd s = normalize NFKD s
+
+composes: Form -> Bool
+composes f = case f of
+  NFC -> True
+  NFKC -> True
+  _ -> False
+
+compatible: Form -> Bool
+compatible f = case f of
+  NFKC -> True
+  NFKD -> True
+  _ -> False
+
+-- Characters ---------------------------------------------------------------------------------
+
+-- | The bytes of a character whose first byte is given: 1 to 4.
+#[inline(always)]
+width-of: I64 -> I64
+width-of b = if b < 0xC0 then 1 else if b < 0xE0 then 2 else if b < 0xF0 then 3 else 4
+
+#[inline(always)]
+low6: String -> I64 -> I64
+low6 s i = bit-and-i64 (byte s i) 63
+
+-- | The character at i, whose first byte is b. A String is always UTF-8.
+#[inline(always)]
+decode: String -> I64 -> I64 -> I64
+decode s i b =
+  if b < 0xC0 then b
+  else if b < 0xE0 then bit-or-i64 (wrapping-shl-i64 (bit-and-i64 b 31) 6) (low6 s (wrapping-add-i64 i 1))
+  else if b < 0xF0 then
+    bit-or-i64 (wrapping-shl-i64 (bit-and-i64 b 15) 12)
+      (bit-or-i64 (wrapping-shl-i64 (low6 s (wrapping-add-i64 i 1)) 6) (low6 s (wrapping-add-i64 i 2)))
+  else
+    bit-or-i64 (wrapping-shl-i64 (bit-and-i64 b 7) 18)
+      (bit-or-i64 (wrapping-shl-i64 (low6 s (wrapping-add-i64 i 1)) 12)
+        (bit-or-i64 (wrapping-shl-i64 (low6 s (wrapping-add-i64 i 2)) 6) (low6 s (wrapping-add-i64 i 3))))
+
+-- | Where a character's record starts in `records`.
+#[inline(always)]
+record-of: I64 -> I64
+record-of cp = wrapping-mul-i64 (entry top mid leaf cp) 9
+
+-- | A character's combining class, 0 to 254, with 256 added when it is in no NFC text, and 512 when it may
+-- compose with a character before it.
+#[inline(always)]
+class-flags: I64 -> I64
+class-flags cp = two records (record-of cp)
+
+-- | A character's Canonical_Combining_Class; 0 for a number that is no character.
+combining-class: I64 -> I64
+combining-class cp = if 0 <= cp && cp <= 0x10FFFF then bit-and-i64 (class-flags cp) 255 else 0
+
+-- | Hangul syllables, 11,172 of them in code order, are decomposed and composed by arithmetic.
+#[inline(always)]
+is-syllable: I64 -> Bool
+is-syllable cp = 0xAC00 <= cp && cp <= 0xD7A3
+
+-- Is it in the form? -------------------------------------------------------------------------
+
+-- | Whether a character with these flags and this record may stay as it is in the form: no mapping
+-- applies to it, and for NFC and NFKC it cannot compose with one before it.
+settled: Form -> I64 -> I64 -> I64 -> Bool
+settled f cp r flags = case f of
+  NFC -> flags < 256
+  NFKC -> flags < 256 && same-text r
+  NFD -> byte records (wrapping-add-i64 r 4) == 0 && not-syllable cp
+  NFKD -> byte records (wrapping-add-i64 r 8) == 0 && not-syllable cp
+
+not-syllable: I64 -> Bool
+not-syllable cp = if is-syllable cp then False else True
+
+-- | Whether a record's compatibility text is its canonical text.
+same-text: I64 -> Bool
+same-text r =
+  byte records (wrapping-add-i64 r 4) == byte records (wrapping-add-i64 r 8)
+    && two records (wrapping-add-i64 r 2) == three records (wrapping-add-i64 r 5)
+
+-- | The first byte that can start a character the form changes: NFC keeps everything below U+0300
+-- (first bytes below 0xCC), and the others keep ASCII.
+first-changed: Form -> I64
+first-changed f = case f of
+  NFC -> 0xCC
+  _ -> 0x80
+
+-- | Pass over the text from i: -1 when all of it is in the form, else where the rest has to be normalized
+-- from: the last character before the first one in doubt that starts a new sequence. `from` is that
+-- character so far, and `last` the class of the one before i.
+#[decreases(n - i)]
+settled-until: Form -> String -> I64 -> I64 -> I64 -> I64 -> I64 -> I64
+settled-until f s n low i from last =
+  if i < n then
+    let eight = wrapping-add-i64 i 8 in
+    if i < eight && eight <= n && eq-u64 (bit-and-u64 (string/load-le64-at s i) 0x8080808080808080) 0 then
+      settled-until f s n low eight (wrapping-add-i64 i 7) 0
+    else
+      let b = byte s i in
+      let next = wrapping-add-i64 i (width-of b) in
+      if i < next then
+        if b < low then settled-until f s n low next i 0
+        else
+          let cp = decode s i b in
+          let r = record-of cp in
+          let flags = two records r in
+          let class = bit-and-i64 flags 255 in
+          if settled f cp r flags && (class == 0 || last <= class) then
+            settled-until f s n low next (if class == 0 then i else from) class
+          else from
+      else from
+  else -1
+
+-- | Whether a string is in a form.
+is-normalized: Form -> String -> Bool
+is-normalized f s =
+  let from = settled-until f s (string/byte-length-i64 s) (first-changed f) 0 0 0 in
+  if from < 0 then True else from-start f s from == s
+
+-- | A string in a form.
+normalize: Form -> String -> String
+normalize f s =
+  let from = settled-until f s (string/byte-length-i64 s) (first-changed f) 0 0 0 in
+  if from < 0 then s else from-start f s from
+
+-- The characters of the text -----------------------------------------------------------------
+
+-- A buffer holds a character in 4 bytes: its code point in the low 21 bits, a bit that says it may
+-- compose with one before it, and its combining class from bit 24.
+
+#[inline(always)]
+get: Bytes -> I64 -> I64
+get b k =
+  let i = wrapping-shl-i64 k 2 in
+  let n = bytes/len-i64 b in
+  if 0 <= i && 4 <= n && nat/from-i64 i <= nat/from-i64 n - 4 then u32-to-i64 (bytes/load-le32-at b i) else 0
+
+#[inline(always)]
+put: Bytes -> I64 -> I64 -> Unit
+put b k v =
+  let i = wrapping-shl-i64 k 2 in
+  let n = bytes/len-i64 b in
+  if 0 <= i && 4 <= n && nat/from-i64 i <= nat/from-i64 n - 4 then bytes/store-le32-at b i (wrapping-i64-to-u32 v) else ()
+
+new-buffer: I64 -> Bytes
+new-buffer count = let n = wrapping-shl-i64 count 2 in bytes/new (if 0 <= n then nat/from-i64 n else 0)
+
+#[inline(always)]
+code: I64 -> I64
+code c = bit-and-i64 c 0x1FFFFF
+
+#[inline(always)]
+class-of: I64 -> I64
+class-of c = wrapping-shr-i64 c 24
+
+-- | A character as the buffer holds it.
+#[inline(always)]
+packed: I64 -> I64
+packed cp =
+  let flags = class-flags cp in
+  bit-or-i64 cp (bit-or-i64 (wrapping-shl-i64 (bit-and-i64 flags 255) 24) (wrapping-shl-i64 (bit-and-i64 flags 512) 12))
+
+-- 1. Decompose -------------------------------------------------------------------------------
+
+-- | Where a record's text starts in `pool`, and its bytes, 0 when the character stands for itself.
+#[inline(always)]
+text-at: Bool -> I64 -> I64
+text-at k r = if k then three records (wrapping-add-i64 r 5) else two records (wrapping-add-i64 r 2)
+
+#[inline(always)]
+text-length: Bool -> I64 -> I64
+text-length k r = byte records (wrapping-add-i64 r (if k then 8 else 4))
+
+-- | The UTF-8 bytes the text from i takes once decomposed: at least its characters, so a buffer of
+-- that many holds them.
+#[decreases(n - i)]
+decomposed-size: Bool -> String -> I64 -> I64 -> I64 -> I64
+decomposed-size k s n i size =
+  if i < n then
+    let b = byte s i in
+    let w = width-of b in
+    let next = wrapping-add-i64 i w in
+    if i < next then
+      if b < 0x80 then decomposed-size k s n next (wrapping-add-i64 size 1)
+      else
+        let cp = decode s i b in
+        let t = if is-syllable cp then 9 else text-length k (record-of cp) in
+        decomposed-size k s n next (wrapping-add-i64 size (if t == 0 then w else t))
+    else size
+  else size
+
+-- | The characters of a text as it stands, from i, into the buffer from k; where the next goes.
+#[decreases(n - i)]
+copy-text: Bytes -> I64 -> String -> I64 -> I64 -> I64
+copy-text out k s n i =
+  if i < n then
+    let b = byte s i in
+    let next = wrapping-add-i64 i (width-of b) in
+    if i < next then
+      let _ = put out k (packed (decode s i b)) in
+      copy-text out (wrapping-add-i64 k 1) s n next
+    else k
+  else k
+
+-- | A Hangul syllable's two or three letters.
+put-syllable: Bytes -> I64 -> I64 -> I64
+put-syllable out k cp =
+  let x = wrapping-sub-i64 cp 0xAC00 in
+  let lv = quotient x 28 in
+  let t = wrapping-sub-i64 x (wrapping-mul-i64 lv 28) in
+  let l = quotient lv 21 in
+  let v = wrapping-sub-i64 lv (wrapping-mul-i64 l 21) in
+  let _ = put out k (wrapping-add-i64 0x1100 l) in
+  let _ = put out (wrapping-add-i64 k 1) (second (wrapping-add-i64 0x1161 v)) in
+  if t == 0 then wrapping-add-i64 k 2
+  else let _ = put out (wrapping-add-i64 k 2) (second (wrapping-add-i64 0x11A7 t)) in wrapping-add-i64 k 3
+
+-- | x / d for the two divisors above, x below 11,172: by multiplying, exact in that range.
+#[inline(always)]
+quotient: I64 -> I64 -> I64
+quotient x d = if d == 28 then wrapping-shr-i64 (wrapping-mul-i64 x 37450) 20 else wrapping-shr-i64 (wrapping-mul-i64 x 49933) 20
+
+-- | A character of class 0 that may compose with one before it, as the buffer holds it.
+#[inline(always)]
+second: I64 -> I64
+second cp = bit-or-i64 cp 0x200000
+
+-- | The text from i, decomposed, into the buffer from k; the count of characters in it.
+#[decreases(n - i)]
+decompose: Bool -> String -> I64 -> I64 -> Bytes -> I64 -> I64
+decompose compat s n i out k =
+  if i < n then
+    let b = byte s i in
+    let next = wrapping-add-i64 i (width-of b) in
+    if i < next then
+      if b < 0x80 then
+        let _ = put out k b in decompose compat s n next out (wrapping-add-i64 k 1)
+      else
+        let cp = decode s i b in
+        if is-syllable cp then decompose compat s n next out (put-syllable out k cp)
+        else
+          let r = record-of cp in
+          let t = text-length compat r in
+          if t == 0 then
+            let _ = put out k (packed cp) in decompose compat s n next out (wrapping-add-i64 k 1)
+          else
+            let a = text-at compat r in
+            decompose compat s n next out (copy-text out k pool (wrapping-add-i64 a t) a)
+    else k
+  else k
+
+-- 2. Order the combining marks ----------------------------------------------------------------
+
+-- | Put each run of characters of class above 0, from i, in order of class, equal classes as they
+-- were.
+#[decreases(n - i)]
+order: Bytes -> I64 -> I64 -> Unit
+order b n i =
+  if i < n then
+    let end = run-end b n i in
+    let next = wrapping-add-i64 (if i < end then end else i) 1 in
+    let _ = order-run b i end in
+    if i < next then order b n next else ()
+  else ()
+
+-- | Where the run from i ends: the next character of class 0, or n.
+#[decreases(n - i)]
+run-end: Bytes -> I64 -> I64 -> I64
+run-end b n i =
+  let next = wrapping-add-i64 i 1 in
+  if i < n && i < next && class-of (get b i) /= 0 then run-end b n next else i
+
+-- | A run of up to 16 is ordered in place, and a longer one by counting its classes.
+order-run: Bytes -> I64 -> I64 -> Unit
+order-run b i end =
+  let count = wrapping-sub-i64 end i in
+  if count <= 1 then ()
+  else if count <= 16 then insert-each b i end (wrapping-add-i64 i 1)
+  else count-run b i end count
+
+#[decreases(end - k)]
+insert-each: Bytes -> I64 -> I64 -> I64 -> Unit
+insert-each b i end k =
+  let next = wrapping-add-i64 k 1 in
+  if k < end && k < next then
+    let _ = insert b i k (get b k) in insert-each b i end next
+  else ()
+
+-- | Move c down from k past every character of a higher class, no lower than i.
+#[decreases(k - i)]
+insert: Bytes -> I64 -> I64 -> I64 -> Unit
+insert b i k c =
+  let below = wrapping-sub-i64 k 1 in
+  if i < k && below < k then
+    let p = get b below in
+    if class-of c < class-of p then
+      let _ = put b k p in insert b i below c
+    else put b k c
+  else put b k c
+
+-- | A counting sort by class: how many of each, where each class starts, then each character to its place.
+count-run: Bytes -> I64 -> I64 -> I64 -> Unit
+count-run b i end count =
+  let starts = new-buffer 256 in
+  let _ = tally b starts end i in
+  let _ = accumulate starts 0 0 in
+  let sorted = new-buffer count in
+  let _ = place b starts sorted end i in
+  copy-back b sorted i count 0
+
+#[decreases(end - k)]
+tally: Bytes -> Bytes -> I64 -> I64 -> Unit
+tally b starts end k =
+  let next = wrapping-add-i64 k 1 in
+  if k < end && k < next then
+    let c = class-of (get b k) in
+    let _ = put starts c (wrapping-add-i64 (get starts c) 1) in
+    tally b starts end next
+  else ()
+
+#[decreases(256 - c)]
+accumulate: Bytes -> I64 -> I64 -> Unit
+accumulate starts c before =
+  let next = wrapping-add-i64 c 1 in
+  if c < 256 && c < next then
+    let here = get starts c in
+    let _ = put starts c before in
+    accumulate starts next (wrapping-add-i64 before here)
+  else ()
+
+#[decreases(end - k)]
+place: Bytes -> Bytes -> Bytes -> I64 -> I64 -> Unit
+place b starts sorted end k =
+  let next = wrapping-add-i64 k 1 in
+  if k < end && k < next then
+    let v = get b k in
+    let c = class-of v in
+    let at = get starts c in
+    let _ = put sorted at v in
+    let _ = put starts c (wrapping-add-i64 at 1) in
+    place b starts sorted end next
+  else ()
+
+#[decreases(count - k)]
+copy-back: Bytes -> Bytes -> I64 -> I64 -> I64 -> Unit
+copy-back b sorted i count k =
+  let next = wrapping-add-i64 k 1 in
+  if k < count && k < next then
+    let _ = put b (wrapping-add-i64 i k) (get sorted k) in copy-back b sorted i count next
+  else ()
+
+-- 3. Compose ---------------------------------------------------------------------------------
+
+-- | What two characters compose to, or -1.
+compose-pair: I64 -> I64 -> I64
+compose-pair a b =
+  if 0x1100 <= a && a <= 0x1112 && 0x1161 <= b && b <= 0x1175 then
+    wrapping-add-i64 0xAC00
+      (wrapping-mul-i64 (wrapping-add-i64 (wrapping-mul-i64 (wrapping-sub-i64 a 0x1100) 21) (wrapping-sub-i64 b 0x1161)) 28)
+  else if is-syllable a && 0x11A8 <= b && b <= 0x11C2 then
+    let x = wrapping-sub-i64 a 0xAC00 in
+    if wrapping-mul-i64 (quotient x 28) 28 == x then wrapping-add-i64 a (wrapping-sub-i64 b 0x11A7) else -1
+  else find-pair (bit-or-i64 (spread b) (wrapping-shl-i64 (spread a) 24)) 0 (pair-count (string/byte-length-i64 pairs))
+
+-- | n / 9, for `pairs`' length: below 2^20.
+pair-count: I64 -> I64
+pair-count n = wrapping-shr-i64 (wrapping-mul-i64 n 466034) 22
+
+-- | A code point as its three bytes lie in the table.
+#[inline(always)]
+spread: I64 -> I64
+spread cp =
+  bit-or-i64 (bit-and-i64 cp 127)
+    (bit-or-i64 (wrapping-shl-i64 (bit-and-i64 (wrapping-shr-i64 cp 7) 127) 8)
+      (wrapping-shl-i64 (wrapping-shr-i64 cp 14) 16))
+
+-- | The pair with this key among those from lo to hi.
+#[decreases(hi - lo)]
+find-pair: I64 -> I64 -> I64 -> I64
+find-pair key lo hi =
+  if lo < hi then
+    let m = wrapping-shr-i64 (wrapping-add-i64 lo hi) 1 in
+    let up = wrapping-add-i64 m 1 in
+    let at = wrapping-mul-i64 m 9 in
+    let here = wrapping-u64-to-i64 (bit-and-u64 (word pairs at) 0xFFFFFFFFFFFF) in
+    if here == key then three pairs (wrapping-add-i64 at 6)
+    else if here < key then (if lo < up then find-pair key up hi else -1)
+    else if m < hi then find-pair key lo m
+    else -1
+  else -1
+
+-- | No place in the buffer.
+none: I64
+none = -1
+
+-- | Compose the characters from i into the front of the buffer, up to k so far; how many are left.
+-- `start` is where the last character of class 0 went, `none` before the first, and `last` the class of the
+-- character written last. A character is blocked from `start` when one between them has class 0, or
+-- its own class or a higher one.
+#[decreases(n - i)]
+compose: Bytes -> I64 -> I64 -> I64 -> I64 -> I64 -> I64
+compose b n i k start last =
+  let next = wrapping-add-i64 i 1 in
+  if i < n && i < next then
+    let v = get b i in
+    let c = class-of v in
+    let made =
+          if bit-and-i64 v 0x200000 /= 0 && 0 <= start && (last < c || last == 0) then compose-pair (code (get b start)) (code v)
+          else -1 in
+    if 0 <= made then
+      let _ = put b start made in compose b n next k start last
+    else
+      let _ = put b k v in
+      compose b n next (wrapping-add-i64 k 1) (if c == 0 then k else start) c
+  else k
+
+-- 4. Write UTF-8 -----------------------------------------------------------------------------
+
+#[inline(always)]
+utf8-width: I64 -> I64
+utf8-width cp = if cp < 0x80 then 1 else if cp < 0x800 then 2 else if cp < 0x10000 then 3 else 4
+
+#[decreases(n - k)]
+utf8-size: Bytes -> I64 -> I64 -> I64 -> I64
+utf8-size b n k size =
+  let next = wrapping-add-i64 k 1 in
+  if k < n && k < next then utf8-size b n next (wrapping-add-i64 size (utf8-width (code (get b k)))) else size
+
+#[inline(always)]
+put-byte: Bytes -> I64 -> I64 -> Unit
+put-byte b i v = if 0 <= i && i < bytes/len-i64 b then bytes/set-u8-at b i (wrapping-i64-to-u8 v) else ()
+
+-- | The six bits of cp from bit `at`, as a byte that continues a character.
+#[inline(always)]
+more: I64 -> U32 -> I64
+more cp at = bit-or-i64 0x80 (bit-and-i64 (wrapping-shr-i64 cp at) 63)
+
+encode: Bytes -> I64 -> I64 -> Unit
+encode out i cp =
+  if cp < 0x80 then put-byte out i cp
+  else if cp < 0x800 then
+    let _ = put-byte out i (bit-or-i64 0xC0 (wrapping-shr-i64 cp 6)) in
+    put-byte out (wrapping-add-i64 i 1) (more cp 0)
+  else if cp < 0x10000 then
+    let _ = put-byte out i (bit-or-i64 0xE0 (wrapping-shr-i64 cp 12)) in
+    let _ = put-byte out (wrapping-add-i64 i 1) (more cp 6) in
+    put-byte out (wrapping-add-i64 i 2) (more cp 0)
+  else
+    let _ = put-byte out i (bit-or-i64 0xF0 (wrapping-shr-i64 cp 18)) in
+    let _ = put-byte out (wrapping-add-i64 i 1) (more cp 12) in
+    let _ = put-byte out (wrapping-add-i64 i 2) (more cp 6) in
+    put-byte out (wrapping-add-i64 i 3) (more cp 0)
+
+#[decreases(n - k)]
+write: Bytes -> I64 -> I64 -> Bytes -> I64 -> Unit
+write b n k out i =
+  let next = wrapping-add-i64 k 1 in
+  if k < n && k < next then
+    let cp = code (get b k) in
+    let _ = encode out i cp in
+    write b n next out (wrapping-add-i64 i (utf8-width cp))
+  else ()
+
+-- | The first `n` bytes of s to the front of out.
+#[decreases(n - i)]
+copy-prefix: String -> Bytes -> I64 -> I64 -> Unit
+copy-prefix s out n i =
+  let next = wrapping-add-i64 i 1 in
+  if i < n && i < next then
+    let _ = put-byte out i (byte s i) in copy-prefix s out n next
+  else ()
+
+-- | The string with its text from `from` normalized, that being the start of a sequence.
+from-start: Form -> String -> I64 -> String
+from-start f s from =
+  let n = string/byte-length-i64 s in
+  let k = compatible f in
+  let b = new-buffer (decomposed-size k s n from 0) in
+  let count = decompose k s n from b 0 in
+  let _ = order b count 0 in
+  let left = if composes f then compose b count 0 0 none 0 else count in
+  let size = utf8-size b left 0 from in
+  let out = bytes/new (if 0 <= size then nat/from-i64 size else 0) in
+  let _ = copy-prefix s out from 0 in
+  let _ = write b left 0 out from in
+  -- The bytes are characters of s and of the tables, encoded above, so they are always UTF-8.
+  case string/from-bytes-range out 0 (bytes/len out) of
+    Some t -> t
+    None -> s

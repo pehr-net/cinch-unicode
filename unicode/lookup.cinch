@@ -1,0 +1,38 @@
+-- | Reading a table kept in a string: numbers of 7 bits to a byte, and the three-step lookup
+-- from a code point to its entry. tools/unicode_tables.py describes the layout and writes the
+-- tables. A read past a table's end gives 0.
+
+import data/machine (bit-and-i64, bit-or-i64, u8-to-i64, wrapping-add-i64, wrapping-shl-i64, wrapping-shr-i64, wrapping-sub-i64)
+import data/string (String, byte-length-i64, get-u8-at, load-le64-at)
+
+export byte, two, three, word, entry
+
+-- | Byte i.
+#[inline(always)]
+byte: String -> I64 -> I64
+byte t i = u8-to-i64 (get-u8-at t i)
+
+-- | The number in two bytes from i, and in three.
+#[inline(always)]
+two: String -> I64 -> I64
+two t i = bit-or-i64 (byte t i) (wrapping-shl-i64 (byte t (wrapping-add-i64 i 1)) 7)
+
+#[inline(always)]
+three: String -> I64 -> I64
+three t i = bit-or-i64 (two t i) (wrapping-shl-i64 (byte t (wrapping-add-i64 i 2)) 14)
+
+-- | Eight bytes from i as they lie; 0 unless all eight are in the table.
+#[inline(always)]
+word: String -> I64 -> U64
+word t i = load-le64-at t i
+
+-- | The entry of a code point: `top` by its upper bits, a block of 32 in `mid`, a block of 8 in
+-- `leaf`. Code points past `top`'s end share its last entry.
+entry: String -> String -> String -> I64 -> I64
+entry top mid leaf cp =
+  let last = wrapping-sub-i64 (byte-length-i64 top) 1 in
+  let a = wrapping-shr-i64 cp 8 in
+  let m = byte top (if a <= last then a else last) in
+  let i = bit-or-i64 (wrapping-shl-i64 m 5) (bit-and-i64 (wrapping-shr-i64 cp 3) 31) in
+  let l = two mid (wrapping-shl-i64 i 1) in
+  two leaf (wrapping-shl-i64 (bit-or-i64 (wrapping-shl-i64 l 3) (bit-and-i64 cp 7)) 1)

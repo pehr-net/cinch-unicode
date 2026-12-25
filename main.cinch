@@ -1,0 +1,74 @@
+-- | The test suite: UAX 15's own examples, the cases where the forms are easy to get wrong, and
+-- runs of combining marks on both sides of the length at which they are ordered another way. Prints
+-- each failing check and a count; exits 0 when all pass. Unicode's test file is the conformance step's.
+
+import data/list (Cons, List, Nil)
+import data/string (String)
+import data/string as string
+import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, combining-class, is-normalized, nfc, nfd, nfkc, nfkd)
+
+say: String -> [IO] Unit
+say s = ioWrite (string/to-bytes (string/concat s "\n"))
+
+-- | What is checked, and whether it held.
+data Check
+  | Check: String -> Bool -> Check
+
+-- | s in each form, NFC, NFD, NFKC and NFKD in that order, and `is-normalized` saying which of them s is.
+forms: String -> String -> String -> String -> String -> Bool
+forms s c d kc kd =
+  nfc s == c && nfd s == d && nfkc s == kc && nfkd s == kd
+    && is-normalized NFC s == (s == c) && is-normalized NFD s == (s == d)
+    && is-normalized NFKC s == (s == kc) && is-normalized NFKD s == (s == kd)
+
+-- | n times (a dot above, then a dot below), whose order is the other way round.
+marks: Nat -> String
+marks n = string/repeat n "\u{307}\u{323}"
+
+run-ok: Nat -> Bool
+run-ok n =
+  let sorted = string/concat (string/repeat n "\u{323}") (string/repeat n "\u{307}") in
+  nfd (string/concat "q" (marks n)) == string/concat "q" sorted
+    && nfc (string/concat "q" (marks n)) == string/concat "q" sorted
+
+checks: List Check
+checks =
+  [ Check "the empty string" (forms "" "" "" "" ""),
+    Check "ASCII" (forms "plain text, 20 bytes" "plain text, 20 bytes" "plain text, 20 bytes" "plain text, 20 bytes" "plain text, 20 bytes"),
+    Check "a composed letter" (forms "caf\u{E9}" "caf\u{E9}" "cafe\u{301}" "caf\u{E9}" "cafe\u{301}"),
+    Check "a decomposed letter" (forms "cafe\u{301} au lait" "caf\u{E9} au lait" "cafe\u{301} au lait" "caf\u{E9} au lait" "cafe\u{301} au lait"),
+    Check "the angstrom sign" (forms "\u{212B}" "\u{C5}" "A\u{30A}" "\u{C5}" "A\u{30A}"),
+    Check "a ligature" (forms "\u{FB01}" "\u{FB01}" "\u{FB01}" "fi" "fi"),
+    Check "long s with two dots" (forms "\u{1E9B}\u{323}" "\u{1E9B}\u{323}" "\u{17F}\u{323}\u{307}" "\u{1E69}" "s\u{323}\u{307}"),
+    Check "marks out of order" (forms "q\u{307}\u{323}" "q\u{323}\u{307}" "q\u{323}\u{307}" "q\u{323}\u{307}" "q\u{323}\u{307}"),
+    Check "a blocked mark" (forms "a\u{5AE}\u{300}\u{301}" "\u{E0}\u{5AE}\u{301}" "a\u{5AE}\u{300}\u{301}" "\u{E0}\u{5AE}\u{301}" "a\u{5AE}\u{300}\u{301}"),
+    Check "a mark with nothing before it" (forms "\u{301}a" "\u{301}a" "\u{301}a" "\u{301}a" "\u{301}a"),
+    Check "a Hangul syllable of two letters" (forms "\u{AC00}" "\u{AC00}" "\u{1100}\u{1161}" "\u{AC00}" "\u{1100}\u{1161}"),
+    Check "a Hangul syllable of three" (forms "\u{D7A3}" "\u{D7A3}" "\u{1112}\u{1175}\u{11C2}" "\u{D7A3}" "\u{1112}\u{1175}\u{11C2}"),
+    Check "a syllable and a last letter" (forms "\u{AC00}\u{11A8}" "\u{AC01}" "\u{1100}\u{1161}\u{11A8}" "\u{AC01}" "\u{1100}\u{1161}\u{11A8}"),
+    Check "a whole syllable takes no more" (nfc "\u{AC01}\u{11A8}" == "\u{AC01}\u{11A8}"),
+    Check "the longest mapping" (string/byte-length (nfkd "\u{FDFA}") == 33),
+    Check "a character left out of composition" (forms "\u{958}" "\u{915}\u{93C}" "\u{915}\u{93C}" "\u{915}\u{93C}" "\u{915}\u{93C}"),
+    Check "a character past U+FFFF" (forms "\u{1D15E}" "\u{1D157}\u{1D165}" "\u{1D157}\u{1D165}" "\u{1D157}\u{1D165}" "\u{1D157}\u{1D165}"),
+    Check "the last code point" (forms "\u{10FFFF}" "\u{10FFFF}" "\u{10FFFF}" "\u{10FFFF}" "\u{10FFFF}"),
+    Check "a short run of marks" (run-ok 3),
+    Check "16 marks" (run-ok 8),
+    Check "18 marks" (run-ok 9),
+    Check "20,000 marks" (run-ok 10000),
+    Check "combining classes" (combining-class 0x301 == 230 && combining-class 0x323 == 220 && combining-class 0x61 == 0 && combining-class 0x110000 == 0 && combining-class (0 - 1) == 0) ]
+
+-- | Says each failing check and then the counts; 0 when none failed.
+run: List Check -> Nat -> Nat -> [IO] Int
+run cs passed failed = case cs of
+  Nil -> do
+    _ <- say (string/concat "passed " (string/concat (string/from-nat passed) (string/concat " failed " (string/from-nat failed))))
+    if failed == 0 then 0 else 1
+  Cons c rest -> case c of
+    Check name ok ->
+      if ok then run rest (passed + 1) failed
+      else do
+        _ <- say (string/concat "fail " name)
+        run rest passed (failed + 1)
+
+main: [IO] Int
+main = run checks 0 0

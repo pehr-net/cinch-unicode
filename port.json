@@ -1,0 +1,45 @@
+{
+ "port": "cinch-unicode",
+ "ship": [
+  "conformance",
+  "conformance.cinch",
+  "main.cinch",
+  "port.json",
+  "steps",
+  "tools",
+  "unicode",
+  "upstream.json"
+ ],
+ "steps": {
+  "cinch": {
+   "help": "any cinch command in the tree, on the seed compiler, given after --",
+   "sandbox": "build",
+   "script": "steps/cinch.sh"
+  },
+  "check": {
+   "help": "type-check files (default main.cinch) on the seed compiler; reads only",
+   "sandbox": "build",
+   "script": "steps/check.sh"
+  },
+  "test": {
+   "help": "the test suite on the seed compiler (cinch run main.cinch)",
+   "sandbox": "build",
+   "script": "steps/test.sh"
+  },
+  "stage3": {
+   "help": "the test suite built by Stage 3 and run; argument: the optimisation level (2)",
+   "sandbox": "build",
+   "script": "steps/stage3.sh"
+  },
+  "try": {
+   "help": "probes: build each entry given after -- with Stage 3 at --opt 0 and run it; prints, writes nothing back",
+   "sandbox": "build",
+   "script": "steps/try.sh"
+  },
+  "conformance": {
+   "help": "the four forms judged by NormalizationTest.txt, every other code point, and Python's unicodedata, on a Stage 3 build; argument: the optimisation level (2); reads PORT_SRC/unicode",
+   "sandbox": "build",
+   "script": "steps/conformance.sh"
+  }
+ }
+}

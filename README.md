@@ -1,0 +1,51 @@
+# cinch-unicode
+
+Unicode text algorithms for Cinch, each with its own table. An independent work by Pehr Anderson, not
+affiliated with or endorsed by Unicode, Inc. or the Cinch project.
+
+```cinch
+import unicode/normalization (nfc)
+
+same: String -> String -> Bool
+same a b = nfc a == nfc b        -- "e\u{301}" and "\u{E9}" are the same letter
+```
+
+## What works
+
+| Part | State |
+| --- | --- |
+| Normalization: NFC, NFD, NFKC, NFKD, `is-normalized` (UAX 15) | written, being tested |
+| IDNA (UTS 46) | next |
+| Grapheme, word and sentence boundaries (UAX 29) | next |
+| Line breaking (UAX 14) | next |
+| Bidirectional text (UAX 9) | next |
+| Stream-safe text, normalizing a stream in pieces | not planned |
+
+## Unicode versions
+
+This library is at Unicode **18.0.0**. Cinch's own `data/unicode` (general category, scripts, case) is at
+**17.0.0**. The two are separate: nothing here reads Cinch's tables. A character added in 18.0 is known
+here and unassigned there.
+
+## The tables
+
+A table is a string constant. Cinch keeps it once in the program, read-only, and reads it in place, so a
+table costs its size and nothing at start-up. Normalization's is 80,386 bytes.
+`unicode/normalization-data.cinch` is written by `tools/unicode_tables.py`, which describes the
+layout, holds what it reads to Unicode's own derived properties, and refuses a data module that
+contains anything but named string constants.
+
+```bash
+python3 -I tools/unicode_tables.py UCD_DIR --check
+```
+
+## Running it
+
+Through [cinch-ports](../cinch-ports/README.md): `python3 ../cinch-ports/run.py stage3` runs the tests, and
+`conformance` judges the four forms by `NormalizationTest.txt`, by every other code point, and by Python's
+`unicodedata`.
+
+## Licence
+
+Apache-2.0 for the code, Unicode-3.0 for the tables: `LICENSE`, `LICENSE.unicode`, `NOTICE`. Anything built
+from this library carries all three.

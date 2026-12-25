@@ -1,0 +1,72 @@
+-- | Normalize a file for the judge (conformance/judge.py):
+--
+--   conformance IN OUT
+--
+-- IN is UTF-8 text, a case on each line. For each form (nfc, nfd, nfkc, nfkd) three files are
+-- written: OUT.FORM.lines, each line normalized by itself; OUT.FORM.whole, the file normalized as one
+-- string; and OUT.FORM.is, one byte for each line, 1 when `is-normalized` says it is in the form and 0
+-- when not.
+--
+-- Exit status: 0 all was written; 2 a file could not be read or written; 64 a bad command line.
+
+import data/list (Cons, List, Nil, map, reverse)
+import data/option (None, Option, Some)
+import data/path (from-string)
+import data/result (Err, Ok, Result)
+import data/string (String)
+import data/string as string
+import effect/fs (read, write)
+import effect/process (args)
+import unicode/normalization (Form, NFC, NFD, NFKC, NFKD, is-normalized, normalize)
+
+-- | The lines of s from i, before those in `seen`, last first. The text after the last newline is a line too.
+#[diverges]
+lines-from: String -> I64 -> I64 -> List String -> List String
+lines-from s n i seen =
+  let end = string/find-byte-from s i n 10 in
+  if end < 0 then Cons (part s i n) seen
+  else lines-from s n (wrapping-add-i64 end 1) (Cons (part s i end) seen)
+
+part: String -> I64 -> I64 -> String
+part s a b = if 0 <= a && a <= b then string/slice-bytes s (from-i64 a) (from-i64 b) else ""
+
+said: Form -> String -> String
+said f s = if is-normalized f s then "1" else "0"
+
+-- | Whether the file could be written.
+save: String -> String -> [IO] Bool
+save path text = do
+  wrote <- write (from-string path) (string/to-bytes text)
+  case wrote of
+    Ok _ -> True
+    Err _ -> False
+
+one: String -> List String -> String -> Form -> String -> [IO] Bool
+one text lines out f name = do
+  let base = string/concat out name
+  a <- save (string/concat base ".lines") (string/join (map (normalize f) lines) "\n")
+  b <- save (string/concat base ".whole") (normalize f text)
+  c <- save (string/concat base ".is") (string/concat-all (map (said f) lines))
+  a && b && c
+
+all: String -> String -> [IO] Int
+all text out = do
+  let lines = reverse (lines-from text (string/byte-length-i64 text) 0 Nil)
+  a <- one text lines out NFC ".nfc"
+  b <- one text lines out NFD ".nfd"
+  c <- one text lines out NFKC ".nfkc"
+  d <- one text lines out NFKD ".nfkd"
+  if a && b && c && d then 0 else 2
+
+main: [IO] Int
+main = do
+  words <- args
+  case words of
+    Ok (Cons path (Cons out Nil)) -> do
+      got <- read (from-string path)
+      case got of
+        Ok b -> case string/from-bytes b of
+          Some text -> all text out
+          None -> 2
+        Err _ -> 2
+    _ -> 64
