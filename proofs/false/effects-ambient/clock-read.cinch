@@ -1,0 +1,6 @@
+-- | A false purity: a `byte` that reads the clock, its type unchanged.
+-- The effects keys are read from clock-read/lookup.cinch.
+import proofs/false/effects-ambient/clock-read/lookup as changed
+
+main: [IO] Int
+main = if changed/byte "A" 0 == 65 then 0 else 1

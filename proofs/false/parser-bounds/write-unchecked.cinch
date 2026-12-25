@@ -1,0 +1,16 @@
+-- | False bounds: unicode/normalization's `put` with no test of the buffer's end, so a count of characters
+-- larger than the buffer was made for writes past it.
+
+import data/bytes as bytes
+import data/machine (eq-i64, wrapping-i64-to-u32, wrapping-shl-i64)
+
+put: Bytes -> I64 -> I64 -> Unit
+put b k v =
+  let i = wrapping-shl-i64 k 2 in
+  if 0 <= i then bytes/store-le32-at b i (wrapping-i64-to-u32 v) else ()
+
+main: [IO] Int
+main =
+  let b = bytes/new 8 in
+  let _ = put b 0 65 in
+  if eq-i64 (bytes/len-i64 b) 8 then 0 else 1

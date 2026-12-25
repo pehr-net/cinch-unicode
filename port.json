@@ -11,6 +11,7 @@
   "main.cinch",
   "package.toml",
   "port.json",
+  "proofs",
   "steps",
   "tools",
   "unicode",
@@ -62,6 +63,218 @@
    "help": "the four forms judged by NormalizationTest.txt, every other code point, and Python's unicodedata, on a Stage 3 build; argument: the optimisation level (2); reads PORT_SRC/unicode",
    "sandbox": "build",
    "script": "steps/conformance.sh"
+  }
+ },
+ "proofs": {
+  "effects/pure-core": {
+   "claim": "no export of the library's modules has an effect in its type, and the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom",
+   "entry": "main.cinch",
+   "surface": [
+    "unicode/lookup.cinch",
+    "unicode/normalization-data.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "false": "proofs/false/effects-ambient"
+  },
+  "effects/capability-only": {
+   "claim": "no export of the library's modules does input or output, so none reaches a network, file, clock, environment or random source",
+   "entry": "main.cinch",
+   "surface": [
+    "unicode/lookup.cinch",
+    "unicode/normalization-data.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "false": "proofs/false/effects-ambient"
+  },
+  "effects/foreign-listed": {
+   "claim": "the library's modules reach no C symbol, by a foreign import or from a prim; what the standard library calls is the compiler's",
+   "entry": "main.cinch",
+   "surface": [
+    "unicode/lookup.cinch",
+    "unicode/normalization-data.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "foreign": [],
+   "false": "proofs/false/effects-foreign"
+  },
+  "effects/bounded-writes": {
+   "excluded": "not stated: read from the source, every write goes into a buffer the library has just made, but an interface does not say which Bytes a function writes into (cinch-patch-series friction 83)"
+  },
+  "effects/stable-input": {
+   "excluded": "not stated: a caller must leave the bytes unchanged during a call"
+  },
+  "parser/bounds": {
+   "claim": "every byte read, written and copied is inside its buffer, on any text and whatever the table holds: each goes through a function whose test discharges the data/bytes precondition, and the text and the table are read through data/string's own test",
+   "check": "proofs/check/library.cinch",
+   "proved": [
+    "unicode/lookup.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "false": "proofs/false/parser-bounds"
+  },
+  "parser/no-fault": {
+   "claim": "no trap is reachable from any input: every nat/from-i64 carries its 0 <= x evidence, nothing divides, and every sum is a total wrapping form; running out of memory or stack is outside the claim",
+   "check": "proofs/check/library.cinch",
+   "proved": [
+    "unicode/lookup.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "false": "proofs/false/parser-no-fault"
+  },
+  "parser/terminates": {
+   "claim": "every loop ends on every input, by a measure the checker proves: text, characters or classes left, or pairs left to search",
+   "check": "proofs/check/library.cinch",
+   "proved": [
+    "unicode/lookup.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "false": "proofs/false/parser-terminates"
+  },
+  "parser/verify-implies-safe-read": {
+   "excluded": "no reader relies on a verdict: is-normalized answers a question about a text, and every read is tested again"
+  },
+  "parser/validator-matches-spec": {
+   "excluded": "not proved: that is-normalized is right is tested, against Unicode's own test file and Python's unicodedata (conformance); that bytes are UTF-8 is judged by the standard library"
+  },
+  "parser/round-trip": {
+   "excluded": "not so by design: a normalized text does not say what it was made from"
+  },
+  "parser/non-malleable": {
+   "excluded": "not proved: that equivalent texts have one normalized form is the purpose of the forms, and is tested by Unicode's own test file (conformance)"
+  },
+  "parser/single-fetch": {
+   "excluded": "not so: a text is read once to see whether it is in the form, once to size the buffer and once to decompose it. If another holder changed the bytes between, a write past a buffer would do nothing, and the answer would be wrong"
+  },
+  "parser/bounded-resources": {
+   "excluded": "not proved: read from the source, the buffers take 4 bytes for each byte the text decomposes to, and as much again for its longest run of marks, but no check states it"
+  }
+ },
+ "environment": {
+  "trusted-base": {
+   "obligation-generation": {
+    "relied_on_by": "every claim"
+   },
+   "arithmetic-checker": {
+    "relied_on_by": [
+     "parser/bounds",
+     "parser/no-fault",
+     "parser/terminates"
+    ]
+   },
+   "bit-vector-checker": {
+    "not_relied_on": "no claim uses bv_decide"
+   },
+   "sat-checker": {
+    "not_relied_on": "the port has no prim body of its own"
+   },
+   "core-recheck": {
+    "relied_on_by": "every claim"
+   },
+   "compiler-build": {
+    "relied_on_by": "every claim"
+   },
+   "lowering": {
+    "relied_on_by": "every claim"
+   },
+   "runtime": {
+    "relied_on_by": "every claim"
+   },
+   "declared-preconditions": {
+    "relied_on_by": [
+     "parser/bounds",
+     "parser/no-fault"
+    ]
+   },
+   "foreign-code": {
+    "not_relied_on": "effects/foreign-listed holds with an empty list"
+   },
+   "memory": {
+    "assumed": "memory suffices: running out is outside every claim",
+    "relied_on_by": "every claim",
+    "tested": "nothing",
+    "note": "an answer in NFC or NFD is at most 3 times the text, and in NFKC or NFKD at most 11 times; the text decomposed takes 4 bytes for each of its bytes besides"
+   },
+   "stack": {
+    "assumed": "loops compile to jumps, so the stack does not grow with the input",
+    "relied_on_by": [
+     "parser/no-fault"
+    ],
+    "tested": "the test suite and conformance",
+    "note": "texts of 200,000 characters are in the test suite and in conformance"
+   },
+   "platform": {
+    "assumed": "64-bit Linux",
+    "relied_on_by": "every claim",
+    "tested": "the test suite and conformance, on the test machines only"
+   }
+  },
+  "isolation": {
+   "files": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "standard-streams": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "network": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "environment-variables": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "processes": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "clock": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "randomness": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "raw-memory": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "foreign-calls": {
+    "excluded_by": [
+     "effects/foreign-listed"
+    ],
+    "not_shown": "the runtime built-ins the standard library uses, which the list leaves out"
+   },
+   "caller-buffers": {
+    "open": "read from the source, the library writes only into buffers it has just made, and no type can say so",
+    "not_shown": "that a call leaves the caller's bytes as they were"
+   },
+   "input-changed-by-task": {
+    "open": "no claim here covers it, and it has not been tried",
+    "not_shown": "that the answer is of the bytes that were sized; every read and write is still tested against its buffer"
+   },
+   "input-changed-by-foreign-code": {
+    "open": "no Cinch proof can see it: a caller lending memory must keep it unchanged during the call",
+    "not_shown": "that the answer is of the bytes that were sized; every read and write is still tested against its buffer"
+   },
+   "input-changed-by-another-process": {
+    "open": "a caller can lend a mapped file, and must keep it unchanged during the call",
+    "not_shown": "that the answer is of the bytes that were sized; every read and write is still tested against its buffer"
+   },
+   "memory-exhaustion": {
+    "open": "the runtime stops the program",
+    "not_shown": "how much memory a call needs"
+   }
   }
  }
 }

@@ -1,0 +1,16 @@
+-- | False terminates: unicode/normalization's `copy-text` without its test that a character moves the
+-- place forward, over a width no type states.
+
+import data/bytes as bytes
+import data/machine (eq-i64, u8-to-i64, wrapping-add-i64)
+
+width: Bytes -> I64 -> I64
+width b i = if 0 <= i && i < bytes/len-i64 b then u8-to-i64 (bytes/get-u8-at b i) else 0
+
+#[decreases(n - i)]
+count: Bytes -> I64 -> I64 -> I64 -> I64
+count b n i k =
+  if i < n then count b n (wrapping-add-i64 i (width b i)) (wrapping-add-i64 k 1) else k
+
+main: [IO] Int
+main = if eq-i64 (count (bytes/new 4) 0 0 0) 0 then 0 else 1

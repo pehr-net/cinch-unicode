@@ -1,0 +1,15 @@
+-- | False bounds: unicode/normalization's `get` without the four bytes of the character in its test, so the
+-- last read leaves the buffer.
+
+import data/bytes as bytes
+import data/machine (eq-i64, u32-to-i64, wrapping-shl-i64)
+import data/nat as nat
+
+get: Bytes -> I64 -> I64
+get b k =
+  let i = wrapping-shl-i64 k 2 in
+  let n = bytes/len-i64 b in
+  if 0 <= i && 4 <= n && nat/from-i64 i <= nat/from-i64 n then u32-to-i64 (bytes/load-le32-at b i) else 0
+
+main: [IO] Int
+main = if eq-i64 (get (bytes/new 8) 0) 0 then 0 else 1

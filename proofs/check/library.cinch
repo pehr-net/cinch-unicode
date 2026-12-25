@@ -1,0 +1,16 @@
+-- | The check of cinch-unicode's parser proof set (port.json "proofs"). Building it with Stage 3 checks the
+-- library's modules whole: every access's bound, every partial operation's evidence and every loop's
+-- measure. Run, it exits 0 when one text is composed, one is found composed and one is refused.
+
+import data/bytes as bytes
+import data/core (None, Some)
+import unicode/lookup
+import unicode/normalization (NFC, is-normalized-bytes, normalize-bytes)
+import unicode/normalization-data
+
+main: [IO] Int
+main = case normalize-bytes NFC [0x65, 0xCC, 0x81] of
+  None -> 1
+  Some b -> case normalize-bytes NFC [0x65, 0xCC] of
+    Some _ -> 1
+    None -> if bytes/len b == 2 && is-normalized-bytes NFC b then 0 else 1

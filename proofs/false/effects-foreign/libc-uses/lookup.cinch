@@ -1,0 +1,14 @@
+-- | unicode/lookup's `byte`, through the C library's labs, named only in a `uses`.
+import data/string (String)
+import unicode/lookup as real
+
+export byte
+
+prim outside: I64 -> I64
+  unsafe llvm {
+    %r = call i64 @labs(i64 %0)
+    ret i64 %r
+  } uses (labs: I64 -> I64)
+
+byte: String -> I64 -> I64
+byte t i = if outside 0 == -1 then 0 else real/byte t i

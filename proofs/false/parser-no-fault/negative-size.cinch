@@ -1,0 +1,12 @@
+-- | False no-fault: unicode/normalization's `new-buffer` without its test, so a count whose bytes pass
+-- 2^63 reaches `nat/from-i64` below 0.
+
+import data/bytes as bytes
+import data/machine (wrapping-shl-i64)
+import data/nat as nat
+
+new-buffer: I64 -> Bytes
+new-buffer count = bytes/new (nat/from-i64 (wrapping-shl-i64 count 2))
+
+main: [IO] Int
+main = if bytes/len (new-buffer 1) == 4 then 0 else 1

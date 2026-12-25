@@ -1,0 +1,6 @@
+-- | A false foreign list: a `byte` that calls the C library from a prim, its type unchanged.
+-- The effects keys are read from libc-uses/lookup.cinch.
+import proofs/false/effects-foreign/libc-uses/lookup as changed
+
+main: [IO] Int
+main = if changed/byte "A" 0 == 65 then 0 else 1

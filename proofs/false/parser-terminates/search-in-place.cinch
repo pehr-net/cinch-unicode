@@ -1,0 +1,17 @@
+-- | False terminates: unicode/normalization's `find-pair` going on from the middle it has just looked at.
+
+import data/machine (eq-i64, wrapping-add-i64, wrapping-shr-i64)
+
+#[decreases(hi - lo)]
+search: I64 -> I64 -> I64 -> I64
+search key lo hi =
+  if lo < hi then
+    let m = wrapping-shr-i64 (wrapping-add-i64 lo hi) 1 in
+    if m == key then m
+    else if m < key then (if lo <= m then search key m hi else -1)
+    else if m < hi then search key lo m
+    else -1
+  else -1
+
+main: [IO] Int
+main = if eq-i64 (search 3 0 8) 3 then 0 else 1
