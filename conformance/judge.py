@@ -23,6 +23,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from utf8_strings import broken, short_strings  # noqa: E402 -- python3 -I leaves the script's own directory off the path
@@ -142,32 +143,40 @@ def instructions(cmd):
     return int(found[1])
 
 
+def judge_hostile_one(program, work, start, number, name, sizes):
+    """One text's row and its failures; `sizes` holds each length's text and its right order."""
+    path, out, said, bad = f'{work}/hostile.{number}', f'{work}/hostile.{number}.out', [], 0
+    for form in FORMS:
+        took = []
+        for text, ordered in sizes:
+            with open(path, 'w', encoding='utf-8', newline='') as f:
+                f.write(text)
+            took.append(instructions([program, form, path, out]) - start)
+            with open(out, encoding='utf-8', newline='') as f:
+                right = f.read() == unicodedata.normalize(form.upper(), ordered)
+            if not right:
+                said.append(f'{form} WRONG at {len(text)} characters')
+                bad += 1
+        grew = took[1] / took[0]
+        said.append(f'{form} {took[1] / len(sizes[1][0]):.0f} a character, {grew:.2f} times for twice the text')
+        if grew > 2.2:
+            said[-1] += ' TOO MANY'
+            bad += 1
+    return f'hostile, {name}: ' + '; '.join(said), bad
+
+
 def judge_hostile(program, work):
-    path, out, bad = f'{work}/hostile', f'{work}/hostile.out', 0
-    small, large = hostile(100_000), hostile(200_000)
+    path = f'{work}/hostile'
     with open(path, 'w', encoding='utf-8'):
         pass
-    start = instructions([program, 'nfc', path, out])
-    for name, sizes in ((k, (small[k], large[k])) for k in small):
-        said = []
-        for form in FORMS:
-            took = []
-            for text, ordered in sizes:
-                with open(path, 'w', encoding='utf-8', newline='') as f:
-                    f.write(text)
-                took.append(instructions([program, form, path, out]) - start)
-                with open(out, encoding='utf-8', newline='') as f:
-                    right = f.read() == unicodedata.normalize(form.upper(), ordered)
-                if not right:
-                    said.append(f'{form} WRONG at {len(text)} characters')
-                    bad += 1
-            grew = took[1] / took[0]
-            said.append(f'{form} {took[1] / len(sizes[1][0]):.0f} a character, {grew:.2f} times for twice the text')
-            if grew > 2.2:
-                said[-1] += ' TOO MANY'
-                bad += 1
-        print(f'hostile, {name}: ' + '; '.join(said))
-    return bad
+    start = instructions([program, 'nfc', path, f'{path}.out'])
+    small, large = hostile(100_000), hostile(200_000)
+    with ThreadPoolExecutor(len(os.sched_getaffinity(0))) as pool:
+        rows = list(pool.map(lambda job: judge_hostile_one(program, work, start, *job),
+                             [(i, k, (small[k], large[k])) for i, k in enumerate(small)]))
+    for row, _ in rows:
+        print(row)
+    return sum(bad for _, bad in rows)
 
 
 def main():
