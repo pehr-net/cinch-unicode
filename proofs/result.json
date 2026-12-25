@@ -1,0 +1,147 @@
+{
+ "date": "2026-12-25T05:04:14-0600",
+ "port_commit": "3866a6f6a",
+ "machine": "cinchb",
+ "opt": 2,
+ "compiler": {
+  "name": "Cinch Stage 3",
+  "upstream_rev": "dd48b48474aad47897522d8d913bd199ddaefb62",
+  "upstream_date": "2026-12-24",
+  "patches": [],
+  "tree_diff_sha256": null,
+  "stage3_sha256": "34daddd195625ed613a2c95cbb310ffd1e82a20e470bc2080ffb42f0abe835b3",
+  "driver_sha256": "dab820ae9922a55e4379c0da7065dc1acdbc0624f1ecfbd74b5f62556c5c4d03",
+  "driver_key": "209eba4a4ccb12fb",
+  "target": "x86_64-pc-linux-gnu",
+  "llvm": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+  "os": "Ubuntu 26.04.1 LTS"
+ },
+ "claims": {
+  "effects/pure-core": {
+   "claim": "no export of the library's modules has an effect in its type, and the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom",
+   "entry": "main.cinch",
+   "surface": [
+    "unicode/lookup.cinch",
+    "unicode/normalization-data.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "foreign": null,
+   "trusts": null,
+   "outcome": "proved",
+   "reasons": [],
+   "files": {
+    "main.cinch": "6c8dd252779dd75a8a526e7d894288c54958a7c9",
+    "proofs/false/effects-ambient/clock-read.cinch": "efad1163bacb4b4d4cbd15e383b15ab42ee38df4",
+    "proofs/false/effects-ambient/clock-read/lookup.cinch": "494427f830653b640dccbc13460b7ca7088f9d0c",
+    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
+    "unicode/normalization-data.cinch": "30d9185220ea78fd9b26197ddcafd4038dea0b13",
+    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+   },
+   "false": {
+    "proofs/false/effects-ambient/clock-read.cinch": "refused"
+   }
+  },
+  "effects/capability-only": {
+   "claim": "no export of the library's modules does input or output, so none reaches a network, file, clock, environment or random source",
+   "entry": "main.cinch",
+   "surface": [
+    "unicode/lookup.cinch",
+    "unicode/normalization-data.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "foreign": null,
+   "trusts": null,
+   "outcome": "proved",
+   "reasons": [],
+   "files": {
+    "main.cinch": "6c8dd252779dd75a8a526e7d894288c54958a7c9",
+    "proofs/false/effects-ambient/clock-read.cinch": "efad1163bacb4b4d4cbd15e383b15ab42ee38df4",
+    "proofs/false/effects-ambient/clock-read/lookup.cinch": "494427f830653b640dccbc13460b7ca7088f9d0c",
+    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
+    "unicode/normalization-data.cinch": "30d9185220ea78fd9b26197ddcafd4038dea0b13",
+    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+   },
+   "false": {
+    "proofs/false/effects-ambient/clock-read.cinch": "refused"
+   }
+  },
+  "effects/foreign-listed": {
+   "claim": "the library's modules reach no C symbol, by a foreign import or from a prim; what the standard library calls is the compiler's",
+   "entry": "main.cinch",
+   "surface": [
+    "unicode/lookup.cinch",
+    "unicode/normalization-data.cinch",
+    "unicode/normalization.cinch"
+   ],
+   "foreign": [],
+   "trusts": null,
+   "outcome": "proved",
+   "reasons": [],
+   "files": {
+    "main.cinch": "6c8dd252779dd75a8a526e7d894288c54958a7c9",
+    "proofs/false/effects-foreign/libc-uses.cinch": "adac67ea2b20eb58abe994a2a8f7f299615041d5",
+    "proofs/false/effects-foreign/libc-uses/lookup.cinch": "236f1f5d221d8e5cc3a1294549f264135871faf0",
+    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
+    "unicode/normalization-data.cinch": "30d9185220ea78fd9b26197ddcafd4038dea0b13",
+    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+   },
+   "false": {
+    "proofs/false/effects-foreign/libc-uses.cinch": "refused"
+   }
+  },
+  "parser/bounds": {
+   "claim": "every byte read, written and copied is inside its buffer, on any text and whatever the table holds: each goes through a function whose test discharges the data/bytes precondition, and the text and the table are read through data/string's own test",
+   "check": "proofs/check/library.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/check/library.cinch": "291e16c12e16d24b4087ba0884d7dcb3490185ee",
+    "proofs/false/parser-bounds/read-past.cinch": "fc30ca3ef5deb54659b9bc99432897598ac7286c",
+    "proofs/false/parser-bounds/write-past.cinch": "8f5d187f1c51a9a8ef97822d088d79151e1a94d4",
+    "proofs/false/parser-bounds/write-unchecked.cinch": "f1152ae170bbea8053fe24416c0b0d4e5ef6acd7",
+    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
+    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+   },
+   "false": {
+    "proofs/false/parser-bounds/read-past.cinch": "refused",
+    "proofs/false/parser-bounds/write-past.cinch": "refused",
+    "proofs/false/parser-bounds/write-unchecked.cinch": "refused"
+   },
+   "assumed": []
+  },
+  "parser/no-fault": {
+   "claim": "no trap is reachable from any input: every nat/from-i64 carries its 0 <= x evidence, nothing divides, and every sum is a total wrapping form; running out of memory or stack is outside the claim",
+   "check": "proofs/check/library.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/check/library.cinch": "291e16c12e16d24b4087ba0884d7dcb3490185ee",
+    "proofs/false/parser-no-fault/negative-size.cinch": "f18c1d1a87bc59a0f6c41363d2a9bc289bf61e0e",
+    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
+    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+   },
+   "false": {
+    "proofs/false/parser-no-fault/negative-size.cinch": "refused"
+   },
+   "assumed": []
+  },
+  "parser/terminates": {
+   "claim": "every loop ends on every input, by a measure the checker proves: text, characters or classes left, or pairs left to search",
+   "check": "proofs/check/library.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/check/library.cinch": "291e16c12e16d24b4087ba0884d7dcb3490185ee",
+    "proofs/false/parser-terminates/search-in-place.cinch": "200a16da1597321b55364d15b95f45e17529eca2",
+    "proofs/false/parser-terminates/width-of-nothing.cinch": "a7332cc6d6aa0adb954ecb90f102dd8e92c722b5",
+    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
+    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+   },
+   "false": {
+    "proofs/false/parser-terminates/search-in-place.cinch": "refused",
+    "proofs/false/parser-terminates/width-of-nothing.cinch": "refused"
+   },
+   "assumed": []
+  }
+ }
+}
