@@ -21,7 +21,8 @@ work in progress and not a release.
 - **Slow:** telling that a text is in NFC already takes about 1,000 instructions for each Hangul or Greek
   character, and decomposing takes several thousand. Cinch does not inline its standard library's string reads, and
   each counts references. Nothing has been timed, or compared with another library.
-- **Not done:** the calls from Rust and Python have not run.
+- **Called from Rust and Python:** the built crate and wheel give the right answer in 340 cases each, 252 of them
+  with bytes that are not UTF-8, and leak nothing (`conformance/routes/result.json`). Built on Linux x86-64 only.
 
 ## What works
 
@@ -39,7 +40,6 @@ work in progress and not a release.
 `cinch-unicode.cinch` exports `nfc`, `nfd`, `nfkc`, `nfkd` and `is_nfc`, `is_nfd`, `is_nfkc`, `is_nfkd`, over UTF-8
 bytes; [docs/package-readme.md](docs/package-readme.md) is the page a user of the packages reads.
 `python3 ../cinch-ports/run.py exports` builds the wheel and the crate and runs `conformance/routes` from both.
-Not run yet.
 
 ## Unicode versions
 
