@@ -10,22 +10,24 @@ same: String -> String -> Bool
 same a b = nfc a == nfc b        -- "e\u{301}" and "\u{E9}" are the same letter
 ```
 
-**Status: normalization compiles and passes its own test suite of 25 checks. It has not been judged by Unicode's
-conformance file yet.** This is work in progress and not a release.
+**Status: normalization works and is slow.** It gives the right answer on all of Unicode's own test file. This is
+work in progress and not a release.
 
-- **Written:** normalization, its test suite, a conformance judge, and the functions called from Rust and Python.
-- **Checked outside Cinch only:** the table is made from Unicode's own files and agrees with their derived
-  properties, and a Python model of the method, its early check included, passes all 20,171 lines of `NormalizationTest.txt` 18.0.0. That
-  tests the table and the method, not the Cinch code; the Cinch code's own conformance run is next.
-- **Claimed, not proved yet:** that every access is in bounds, no input reaches a trap, every loop ends, and
-  nothing has an effect (`port.json`, `proofs/`). The prover has not run.
-- **Not done:** the calls from Rust and Python have not run, and nothing is timed.
+- **Tested:** `NormalizationTest.txt` 18.0.0, 20,171 lines of 5 columns, in the four forms; the other 1,094,909 code
+  points; random text; 1.27 million short byte strings, most of them not UTF-8; and texts of 200,000 characters made
+  to be hard. All are right, and the work grows in step with the text ("Running it" below).
+- **Proved by Cinch's checker:** every access is in bounds, no input reaches a trap, every loop ends, and nothing has
+  an effect or calls C (`proofs/result.json`). That the answers are Unicode's is tested, not proved.
+- **Slow:** telling that a text is in NFC already takes about 1,000 instructions for each Hangul or Greek
+  character, and decomposing takes several thousand. Cinch does not inline its standard library's string reads, and
+  each counts references. Nothing has been timed, or compared with another library.
+- **Not done:** the calls from Rust and Python have not run.
 
 ## What works
 
 | Part | State |
 | --- | --- |
-| Normalization: NFC, NFD, NFKC, NFKD, `is-normalized` (UAX 15) | passes its test suite; conformance not run |
+| Normalization: NFC, NFD, NFKC, NFKD, `is-normalized` (UAX 15) | works; slow |
 | IDNA (UTS 46) | next |
 | Grapheme, word and sentence boundaries (UAX 29) | next |
 | Line breaking (UAX 14) | next |
@@ -48,7 +50,7 @@ here and unassigned there.
 ## The tables
 
 A table is a string constant. Cinch keeps it once in the program, read-only, and reads it in place, so a
-table costs its size and nothing at start-up. Normalization's is 80,386 bytes.
+table costs its size and nothing at start-up. Normalization's is 76,459 bytes.
 `unicode/normalization-data.cinch` is written by `tools/unicode_tables.py`, which describes the
 layout, holds what it reads to Unicode's derived properties, and refuses a data module that
 contains anything but named string constants.

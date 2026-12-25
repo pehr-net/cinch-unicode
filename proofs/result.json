@@ -1,6 +1,6 @@
 {
- "date": "2026-12-25T05:04:14-0600",
- "port_commit": "3866a6f6a",
+ "date": "2026-12-25T05:39:45-0600",
+ "port_commit": "c1d9d8659-dirty",
  "machine": "cinchb",
  "opt": 2,
  "compiler": {
@@ -33,9 +33,9 @@
     "main.cinch": "6c8dd252779dd75a8a526e7d894288c54958a7c9",
     "proofs/false/effects-ambient/clock-read.cinch": "efad1163bacb4b4d4cbd15e383b15ab42ee38df4",
     "proofs/false/effects-ambient/clock-read/lookup.cinch": "494427f830653b640dccbc13460b7ca7088f9d0c",
-    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
-    "unicode/normalization-data.cinch": "30d9185220ea78fd9b26197ddcafd4038dea0b13",
-    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+    "unicode/lookup.cinch": "c5863d8fa744a824d52a16b54e4cf1f41c5ca5b7",
+    "unicode/normalization-data.cinch": "2207ce8dca240733ca8d926edf43ec314a86d48a",
+    "unicode/normalization.cinch": "56a743b05972c4cc821ee7bd05ee72b0f214f626"
    },
    "false": {
     "proofs/false/effects-ambient/clock-read.cinch": "refused"
@@ -57,9 +57,9 @@
     "main.cinch": "6c8dd252779dd75a8a526e7d894288c54958a7c9",
     "proofs/false/effects-ambient/clock-read.cinch": "efad1163bacb4b4d4cbd15e383b15ab42ee38df4",
     "proofs/false/effects-ambient/clock-read/lookup.cinch": "494427f830653b640dccbc13460b7ca7088f9d0c",
-    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
-    "unicode/normalization-data.cinch": "30d9185220ea78fd9b26197ddcafd4038dea0b13",
-    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+    "unicode/lookup.cinch": "c5863d8fa744a824d52a16b54e4cf1f41c5ca5b7",
+    "unicode/normalization-data.cinch": "2207ce8dca240733ca8d926edf43ec314a86d48a",
+    "unicode/normalization.cinch": "56a743b05972c4cc821ee7bd05ee72b0f214f626"
    },
    "false": {
     "proofs/false/effects-ambient/clock-read.cinch": "refused"
@@ -81,9 +81,9 @@
     "main.cinch": "6c8dd252779dd75a8a526e7d894288c54958a7c9",
     "proofs/false/effects-foreign/libc-uses.cinch": "adac67ea2b20eb58abe994a2a8f7f299615041d5",
     "proofs/false/effects-foreign/libc-uses/lookup.cinch": "236f1f5d221d8e5cc3a1294549f264135871faf0",
-    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
-    "unicode/normalization-data.cinch": "30d9185220ea78fd9b26197ddcafd4038dea0b13",
-    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+    "unicode/lookup.cinch": "c5863d8fa744a824d52a16b54e4cf1f41c5ca5b7",
+    "unicode/normalization-data.cinch": "2207ce8dca240733ca8d926edf43ec314a86d48a",
+    "unicode/normalization.cinch": "56a743b05972c4cc821ee7bd05ee72b0f214f626"
    },
    "false": {
     "proofs/false/effects-foreign/libc-uses.cinch": "refused"
@@ -99,8 +99,8 @@
     "proofs/false/parser-bounds/read-past.cinch": "fc30ca3ef5deb54659b9bc99432897598ac7286c",
     "proofs/false/parser-bounds/write-past.cinch": "8f5d187f1c51a9a8ef97822d088d79151e1a94d4",
     "proofs/false/parser-bounds/write-unchecked.cinch": "f1152ae170bbea8053fe24416c0b0d4e5ef6acd7",
-    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
-    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+    "unicode/lookup.cinch": "c5863d8fa744a824d52a16b54e4cf1f41c5ca5b7",
+    "unicode/normalization.cinch": "56a743b05972c4cc821ee7bd05ee72b0f214f626"
    },
    "false": {
     "proofs/false/parser-bounds/read-past.cinch": "refused",
@@ -117,8 +117,8 @@
    "files": {
     "proofs/check/library.cinch": "291e16c12e16d24b4087ba0884d7dcb3490185ee",
     "proofs/false/parser-no-fault/negative-size.cinch": "f18c1d1a87bc59a0f6c41363d2a9bc289bf61e0e",
-    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
-    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+    "unicode/lookup.cinch": "c5863d8fa744a824d52a16b54e4cf1f41c5ca5b7",
+    "unicode/normalization.cinch": "56a743b05972c4cc821ee7bd05ee72b0f214f626"
    },
    "false": {
     "proofs/false/parser-no-fault/negative-size.cinch": "refused"
@@ -134,8 +134,8 @@
     "proofs/check/library.cinch": "291e16c12e16d24b4087ba0884d7dcb3490185ee",
     "proofs/false/parser-terminates/search-in-place.cinch": "200a16da1597321b55364d15b95f45e17529eca2",
     "proofs/false/parser-terminates/width-of-nothing.cinch": "a7332cc6d6aa0adb954ecb90f102dd8e92c722b5",
-    "unicode/lookup.cinch": "4ce270cf1221cf3dcd0bc19f0064efbd529fc9e0",
-    "unicode/normalization.cinch": "c6dd177ad949848ae72ad4fb0716ace414cf5470"
+    "unicode/lookup.cinch": "c5863d8fa744a824d52a16b54e4cf1f41c5ca5b7",
+    "unicode/normalization.cinch": "56a743b05972c4cc821ee7bd05ee72b0f214f626"
    },
    "false": {
     "proofs/false/parser-terminates/search-in-place.cinch": "refused",

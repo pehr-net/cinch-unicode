@@ -12,17 +12,20 @@ function, no type but String. `form` refuses any other line, whoever wrote it.
 A string must be UTF-8, so numbers are kept 7 bits to a byte, least significant first. The layout,
 which unicode/lookup.cinch and unicode/normalization.cinch read:
 
-    top      1 byte for each 256 code points: a block of `mid`. The last entry stands for all above.
-    mid      blocks of 32 entries of 2 bytes, one for each 8 code points: a block of `leaf`.
-    leaf     blocks of 8 entries of 2 bytes, one for each code point: a record.
-    records  9 bytes each: combining class and flags (2), canonical text offset (2) and length (1),
-             compatibility text offset (3) and length (1). Record 0 is a character nothing happens to.
+    top      1 byte for each 256 code points: a block of `mid`. Code points past its end have block 0.
+    mid      blocks of 32 entries of 2 bytes, one for each 8 code points: a block of `leaf`. Block 0 is
+             all 0.
+    leaf     blocks of 8 entries of 2 bytes, one for each code point: a record. Block 0 is all 0.
+    records  8 bytes each: combining class and flags (2), canonical text offset (2) and length (1),
+             compatibility text offset (2) and length (1). Record 0 is a character nothing happens to.
              A length of 0 means the character stands for itself.
              Flags: 1 (bit 8) the character is in no NFC text; 2 (bit 9) it, or the first
              character of its decomposition, may compose with one before it.
     pool     the full decompositions as UTF-8 text, a text found inside another kept once.
     pairs    9 bytes each: second character (3), first (3), what they compose to (3), sorted by the
              first six bytes read as one little-endian number.
+
+`mid`, `leaf` and `pool` end in SPARE bytes of 0, so that eight bytes can be read at once from any entry.
 
 Hangul syllables are arithmetic, and are not in the tables.
 """
@@ -35,7 +38,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'unicode', 'normalization-data.cinch')
 N = 0x110000
-LEAF, MID = 3, 5
+LEAF, MID, SPARE = 3, 5, 7
 S_BASE, S_END, L_BASE, V_BASE, T_BASE = 0xAC00, 0xD7A4, 0x1100, 0x1161, 0x11A7
 NAMES = ('top', 'mid', 'leaf', 'records', 'pool', 'pairs')
 
@@ -131,8 +134,11 @@ def le(value, width):
 
 
 def blocks(values, shift):
-    """Each distinct block of 2^shift values once, in order of appearance, and the block of each."""
-    size, seen, index, kept = 1 << shift, {}, [], []
+    """Each distinct block of 2^shift values once, the block of zeros first and the others in order of
+    appearance, and the block of each."""
+    size = 1 << shift
+    zeros = (0,) * size
+    seen, index, kept = {zeros: 0}, [], [zeros]
     values = values + [0] * (-len(values) % size)
     for i in range(0, len(values), size):
         b = tuple(values[i:i + size])
@@ -156,24 +162,25 @@ def tables(ccc, canon, compat, pairs, out, second):
         if at[t] < 0:
             at[t] = len(pool)
             pool += t
-    records, number, value = [le(0, 9)], {}, [0] * N
+    records, number, value = [le(0, 8)], {}, [0] * N
     for cp in touched:
         c, k = texts[cp]
         flags = (cp in out) | (cp in second) << 1
         r = le(ccc.get(cp, 0) | flags << 8, 2)
-        r += le(at[c] if c else 0, 2) + le(len(c), 1) + le(at[k] if k else 0, 3) + le(len(k), 1)
+        r += le(at[c] if c else 0, 2) + le(len(c), 1) + le(at[k] if k else 0, 2) + le(len(k), 1)
         if r not in number:
             number[r] = len(records)
             records.append(r)
         value[cp] = number[r]
     index, leaf = blocks(value, LEAF)
     top, mid = blocks(index, MID)
-    while len(top) > 1 and top[-1] == top[-2]:
+    while top[-1] == 0:
         top.pop()
     keyed = sorted((int.from_bytes(le(b, 3) + le(a, 3), 'little'), le(b, 3) + le(a, 3) + le(c, 3))
                    for (a, b), c in pairs.items())
-    parts = (b''.join(le(x, 1) for x in top), b''.join(le(x, 2) for b in mid for x in b),
-             b''.join(le(x, 2) for b in leaf for x in b), b''.join(records), pool, b''.join(r for _, r in keyed))
+    spare = bytes(SPARE)
+    parts = (b''.join(le(x, 1) for x in top), b''.join(le(x, 2) for b in mid for x in b) + spare,
+             b''.join(le(x, 2) for b in leaf for x in b) + spare, b''.join(records), pool + spare, b''.join(r for _, r in keyed))
     return dict(zip(NAMES, (p.decode() for p in parts)))
 
 
