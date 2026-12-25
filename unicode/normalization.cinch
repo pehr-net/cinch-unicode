@@ -82,8 +82,8 @@ decode s i b =
 record-of: I64 -> I64
 record-of cp = wrapping-mul-i64 (entry top mid leaf cp) 9
 
--- | A character's combining class, 0 to 254, with 256 added when it is in no NFC text, and 512 when it may
--- compose with a character before it.
+-- | A character's combining class, 0 to 254, with 256 added when it is in no NFC text, and 512 when it,
+-- or the first character of its decomposition, may compose with a character before it.
 #[inline(always)]
 class-flags: I64 -> I64
 class-flags cp = two records (record-of cp)
@@ -100,7 +100,7 @@ is-syllable cp = 0xAC00 <= cp && cp <= 0xD7A3
 -- Is it in the form? -------------------------------------------------------------------------
 
 -- | Whether a character with these flags and this record may stay as it is in the form: no mapping
--- applies to it, and for NFC and NFKC it cannot compose with one before it.
+-- applies to it, and for NFC and NFKC neither it nor what it decomposes to can compose with one before it.
 settled: Form -> I64 -> I64 -> I64 -> Bool
 settled f cp r flags = case f of
   NFC -> flags < 256

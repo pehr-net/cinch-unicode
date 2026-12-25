@@ -3,7 +3,7 @@
     python3 -I conformance/route_cases.py
 
 The answers are those of Python's own `unicodedata`, another implementation; every character used
-was in Unicode long before its version, and Unicode promises such answers never change.
+was in Unicode by its version, 16.0, and Unicode promises such answers never change.
 """
 import hashlib
 import json
@@ -20,6 +20,7 @@ TEXTS = {
     'marks-out-of-order': 'q\u0307\u0323 a\u05ae\u0300\u0301',
     'hangul': '\ud55c\uae00 \u1112\u1161\u11ab\u1100\u1173\u11af',
     'left-out-of-composition': '\u0958\u2adc\U0001d15e',
+    'composed-begins-with-second': '\U000113c2\U000113c5',
     'many-marks': 'a' + '\u0301\u0323\u05b0' * 100,
     'longer-than-lent': '\ufdfa' * 100,
 }

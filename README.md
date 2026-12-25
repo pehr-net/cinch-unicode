@@ -14,10 +14,9 @@ same a b = nfc a == nfc b        -- "e\u{301}" and "\u{E9}" are the same letter
 not a release.
 
 - **Written:** normalization, its test suite, a conformance judge, and the functions called from Rust and Python.
-- **Checked outside Cinch only:** a Python model that reads the same table passes all 20,171 lines of Unicode's
-  `NormalizationTest.txt` 18.0.0. That tests the table and the method, not the Cinch code.
-- **Provisional:** the table was made from the tables of the Rust crate unicode-normalization 0.1.26, which are at
-  Unicode 18.0.0. It will be made again from Unicode's own files.
+- **Checked outside Cinch only:** the table is made from Unicode's own files and agrees with their derived
+  properties, and a Python model of the method passes all 20,171 lines of `NormalizationTest.txt` 18.0.0. That
+  tests the table and the method, not the Cinch code.
 - **Not done:** no test has run, nothing is proved, and nothing is timed.
 
 ## What works
@@ -49,7 +48,7 @@ here and unassigned there.
 A table is a string constant. Cinch keeps it once in the program, read-only, and reads it in place, so a
 table costs its size and nothing at start-up. Normalization's is 80,386 bytes.
 `unicode/normalization-data.cinch` is written by `tools/unicode_tables.py`, which describes the
-layout, holds what it reads to Unicode's derived properties, when given Unicode's files, and refuses a data module that
+layout, holds what it reads to Unicode's derived properties, and refuses a data module that
 contains anything but named string constants.
 
 ```bash

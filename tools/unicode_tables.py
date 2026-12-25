@@ -18,7 +18,8 @@ which unicode/lookup.cinch and unicode/normalization.cinch read:
     records  9 bytes each: combining class and flags (2), canonical text offset (2) and length (1),
              compatibility text offset (3) and length (1). Record 0 is a character nothing happens to.
              A length of 0 means the character stands for itself.
-             Flags: 1 (bit 8) the character is in no NFC text; 2 (bit 9) it may compose with one before it.
+             Flags: 1 (bit 8) the character is in no NFC text; 2 (bit 9) it, or the first
+             character of its decomposition, may compose with one before it.
     pool     the full decompositions as UTF-8 text, a text found inside another kept once.
     pairs    9 bytes each: second character (3), first (3), what they compose to (3), sorted by the
              first six bytes read as one little-endian number.
@@ -95,7 +96,7 @@ def hangul(*spans):
     return {cp for a, b in spans for cp in range(a, b)}
 
 
-def compose(ccc, canon, excluded, props):
+def compose(ccc, canon, compat, excluded, props):
     """The pairs that compose (UAX 15, D114 to D117), held to DerivedNormalizationProps.txt."""
     pairs = {}
     for cp, d in canon.items():
@@ -107,10 +108,18 @@ def compose(ccc, canon, excluded, props):
     if out != props['Full_Composition_Exclusion'] or out != props['NFC_QC_N']:
         sys.exit('the characters left out of composition are not DerivedNormalizationProps.txt\'s')
     second = {b for _, b in pairs} | hangul((V_BASE, V_BASE + 21), (T_BASE + 1, T_BASE + 28))
-    if second != props['NFC_QC_M']:
-        sys.exit('the characters that compose with one before them are not DerivedNormalizationProps.txt\'s')
+    # A composed character whose decomposition begins with such a character may change what is before it too.
+    grown = 0
+    while grown != len(second):
+        grown = len(second)
+        second |= {cp for (a, _), cp in pairs.items() if a in second}
+    if second != props['NFC_QC_M'] or second != props['NFKC_QC_M']:
+        sys.exit('the characters that may compose with one before them are not DerivedNormalizationProps.txt\'s')
+    mapped = {cp for cp in set(canon) | set(compat) if full(cp, canon, compat) != full(cp, canon, {})}
+    if out | mapped != props['NFKC_QC_N']:
+        sys.exit('the characters in no NFKC text are not DerivedNormalizationProps.txt\'s')
     syllables = hangul((S_BASE, S_END))
-    if set(canon) | syllables != props['NFD_QC_N'] or set(canon) | syllables | props['compat'] != props['NFKD_QC_N']:
+    if set(canon) | syllables != props['NFD_QC_N'] or set(canon) | syllables | set(compat) != props['NFKD_QC_N']:
         sys.exit('the characters that decompose are not DerivedNormalizationProps.txt\'s')
     return pairs, out, second
 
@@ -226,8 +235,7 @@ def main():
         sys.exit(f'upstream.json pins {len(versions)} Unicode versions; the tables are of one')
     version = versions.pop()
     ccc, canon, compat, excluded, props = read(args.ucd, version)
-    props['compat'] = set(compat)
-    pairs, out, second = compose(ccc, canon, excluded, props)
+    pairs, out, second = compose(ccc, canon, compat, excluded, props)
     made = tables(ccc, canon, compat, pairs, out, second)
     text = module(made, version, args.origin)
     if args.check:

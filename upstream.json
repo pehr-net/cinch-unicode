@@ -4,11 +4,11 @@
    "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
    "sha256": "25a50d816764b04abfb4a646d3eb2b2a803284c3873d9a06757b94fe4513dde3",
    "licence": "Unicode-3.0",
-   "licence_file": null,
+   "licence_file": "license.txt",
    "roles": [
     "conformance-suite"
    ],
-   "note": "Unicode's own test of the normalization forms. The hash is of the copy the crate icu_normalizer 2.4.0 carries, until the file is fetched from unicode.org.",
+   "note": "Unicode's own test of the normalization forms, fetched from unicode.org.",
    "reads": {
     "NormalizationTest.txt": "conformance/judge.py judges the four forms by it"
    }
@@ -23,7 +23,59 @@
    "roles": [
     "reference"
    ],
-   "note": "Release 0.1.26, at the commit the published crate names. unicode/normalization-data.cinch was made from its tables, which are at Unicode 18.0.0, until Unicode's own files are fetched. No code is ported from it."
+   "note": "Release 0.1.26, at the commit the published crate names. Its tables, at Unicode 18.0.0, agree with unicode/normalization-data.cinch, made from Unicode's own files. No code is ported from it."
+  },
+  "unicode-data": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt",
+   "sha256": "0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "tools/unicode_tables.py makes unicode/normalization-data.cinch from it.",
+   "reads": {
+    "UnicodeData.txt": "tools/unicode_tables.py reads it"
+   }
+  },
+  "composition-exclusions": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/CompositionExclusions.txt",
+   "sha256": "c759b100e9ae8960ae6b50fc5765950a7581fd9f30d4ef95f68f25a6d97e818e",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "tools/unicode_tables.py makes unicode/normalization-data.cinch from it.",
+   "reads": {
+    "CompositionExclusions.txt": "tools/unicode_tables.py reads it"
+   }
+  },
+  "derived-normalization-props": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/DerivedNormalizationProps.txt",
+   "sha256": "98ac7f67d985fe781e317f6182e885e94cabb0c314769e6dd73e48b226931ccd",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "tools/unicode_tables.py makes unicode/normalization-data.cinch from it.",
+   "reads": {
+    "DerivedNormalizationProps.txt": "tools/unicode_tables.py reads it"
+   }
+  },
+  "unicode-licence": {
+   "url": "https://www.unicode.org/license.txt",
+   "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "The licence of the files above, as fetched with them. LICENSE.unicode is a copy.",
+   "reads": {
+    "license.txt": "steps/fetch.sh fetches it, to compare LICENSE.unicode with"
+   }
   }
  }
 }

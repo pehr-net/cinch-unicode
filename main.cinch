@@ -51,6 +51,10 @@ checks =
     Check "a character left out of composition" (forms "\u{958}" "\u{915}\u{93C}" "\u{915}\u{93C}" "\u{915}\u{93C}" "\u{915}\u{93C}"),
     Check "a character past U+FFFF" (forms "\u{1D15E}" "\u{1D157}\u{1D165}" "\u{1D157}\u{1D165}" "\u{1D157}\u{1D165}" "\u{1D157}\u{1D165}"),
     Check "the last code point" (forms "\u{10FFFF}" "\u{10FFFF}" "\u{10FFFF}" "\u{10FFFF}" "\u{10FFFF}"),
+    Check "a composed character that begins with one that composes"
+      (forms "\u{113C2}\u{113C5}" "\u{113C5}\u{113C2}" "\u{113C2}\u{113C2}\u{113C2}" "\u{113C5}\u{113C2}" "\u{113C2}\u{113C2}\u{113C2}"),
+    Check "the same, further into a text"
+      (forms "ab \u{1611E}\u{16121} c" "ab \u{16121}\u{1611E} c" "ab \u{1611E}\u{1611E}\u{1611E} c" "ab \u{16121}\u{1611E} c" "ab \u{1611E}\u{1611E}\u{1611E} c"),
     Check "a short run of marks" (run-ok 3),
     Check "16 marks" (run-ok 8),
     Check "18 marks" (run-ok 9),
