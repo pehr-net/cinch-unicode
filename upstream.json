@@ -5,9 +5,25 @@
    "sha256": "25a50d816764b04abfb4a646d3eb2b2a803284c3873d9a06757b94fe4513dde3",
    "licence": "Unicode-3.0",
    "licence_file": null,
-   "roles": ["conformance-suite"],
+   "roles": [
+    "conformance-suite"
+   ],
    "note": "Unicode's own test of the normalization forms. The hash is of the copy the crate icu_normalizer 2.4.0 carries, until the file is fetched from unicode.org.",
-   "reads": {"NormalizationTest.txt": "conformance/judge.py judges the four forms by it"}
+   "reads": {
+    "NormalizationTest.txt": "conformance/judge.py judges the four forms by it"
+   }
+  },
+  "unicode-normalization": {
+   "repo": "https://github.com/unicode-rs/unicode-normalization.git",
+   "tag": null,
+   "commit": "16c9597b73ec5b6b8ed55f4249a5ac854892544c",
+   "branch": "master",
+   "licence": "Apache-2.0, taken from MIT OR Apache-2.0",
+   "licence_file": "COPYRIGHT",
+   "roles": [
+    "reference"
+   ],
+   "note": "Release 0.1.26, at the commit the published crate names. unicode/normalization-data.cinch was made from its tables, which are at Unicode 18.0.0, until Unicode's own files are fetched. No code is ported from it."
   }
  }
 }

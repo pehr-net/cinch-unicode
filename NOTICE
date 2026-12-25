@@ -5,10 +5,13 @@ Licensed under the Apache License, Version 2.0; see LICENSE.
 
 unicode/normalization-data.cinch is made from data files of the Unicode Character Database,
 copyright Unicode, Inc., used under the Unicode License V3, whose text is LICENSE.unicode. That
-text goes with every copy of this library, source or built.
+text goes with every copy of this library, source or built. For now the data came by way of the
+tables of the crate unicode-normalization 0.1.26 (github.com/unicode-rs/unicode-normalization),
+copyright 2012-2018 The Rust Project Developers, MIT or Apache-2.0, taken here under Apache-2.0.
 
 unicode/normalization.cinch is written from Unicode Standard Annex 15 and chapter 3.11 of the
-Unicode Standard. No code is taken from another implementation. Unicode's test file is read at
+Unicode Standard. No code is copied from another implementation; the crate above was at hand while it
+was written, for its tables. Unicode's test file is read at
 the pin in upstream.json and is not part of this repository. The steps, .gitignore and scratch/
 are copied from cinch-siphash (Apache-2.0, the same copyright).
 
