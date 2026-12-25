@@ -21,8 +21,8 @@ work in progress and not a release.
 - **Slow:** telling that a text is in NFC already takes about 1,000 instructions for each Hangul or Greek
   character, and decomposing takes several thousand. Cinch does not inline its standard library's string reads, and
   each counts references. Nothing has been timed, or compared with another library.
-- **Called from Rust and Python:** the built crate and wheel give the right answer in 340 cases each, 252 of them
-  with bytes that are not UTF-8, and leak nothing (`conformance/routes/result.json`). Built on Linux x86-64 only.
+- **Called from Rust and Python:** the built crate and wheel give the right answer in 380 cases each, 252 of them
+  with bytes that are not UTF-8 and 40 of about a million bytes, and leak nothing (`conformance/routes/result.json`). Built on Linux x86-64 only.
 
 ## What works
 
