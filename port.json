@@ -28,6 +28,11 @@
   "cases": "conformance/routes"
  },
  "steps": {
+  "fetch": {
+   "help": "writes PORT_SRC/unicode: Unicode's test file, the three files the table is made from, and its licence text, at upstream.json's version, from unicode.org",
+   "sandbox": "fetch",
+   "script": "steps/fetch.sh"
+  },
   "cinch": {
    "help": "any cinch command in the tree, on the seed compiler, given after --",
    "sandbox": "build",
