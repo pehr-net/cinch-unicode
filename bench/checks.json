@@ -1,0 +1,84 @@
+{
+ "*": {
+  "cinch-unicode": {
+   "checks": [
+    "the text is in the form already",
+    "the answer is UTF-8"
+   ],
+   "read": "unicode/normalization.cinch at bf2c11f, settled-until and from-start"
+  },
+  "unicode-normalization": {
+   "checks": [
+    "the text is UTF-8"
+   ],
+   "read": "unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+  },
+  "unicodedata": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck"
+  }
+ },
+ "nfc/ascii": {
+  "cinch-unicode": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "unicode/normalization.cinch at bf2c11f, settled-until"
+  },
+  "unicode-normalization": {
+   "checks": [
+    "the text is UTF-8"
+   ],
+   "read": "unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+  },
+  "unicodedata": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck"
+  }
+ },
+ "nfc/composed": {
+  "cinch-unicode": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "unicode/normalization.cinch at bf2c11f, settled-until"
+  },
+  "unicode-normalization": {
+   "checks": [
+    "the text is UTF-8"
+   ],
+   "read": "unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+  },
+  "unicodedata": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck"
+  }
+ },
+ "is-nfc/": {
+  "cinch-unicode": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "unicode/normalization.cinch at bf2c11f, settled-until"
+  },
+  "unicode-normalization": {
+   "checks": [
+    "the text is UTF-8",
+    "the text is in the form already"
+   ],
+   "read": "unicode-normalization 0.1.26, src/quick_check.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5"
+  },
+  "unicodedata": {
+   "checks": [
+    "the text is in the form already"
+   ],
+   "read": "CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck"
+  }
+ }
+}

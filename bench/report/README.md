@@ -37,3 +37,20 @@ Each round is a faint dot and each median a large one with its 95% interval; the
 | ask whether 113,000 characters of seven scripts are in NFC (is-nfc/composed) | 2.94 | 0.368 | 8.00 | 0.120 | 24.4 |
 
 Every difference is significant at p < 0.05 (Wilcoxon's signed-rank test on the paired ratios, and the 95% interval lies beyond 1 by more than 5%, the spread between separate runs).
+
+Not like for like: in is-nfc/composed, unicode-normalization checks the text is UTF-8, which Cinch does not; in nfc/ascii, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already, which unicode-normalization does not; in nfc/composed, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already, which unicode-normalization does not; in nfc/decomposed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfc/decomposed, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not; in nfc/marks, Cinch checks the answer is UTF-8, which unicodedata does not; in nfc/marks, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not; in nfd/composed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfd/composed, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not; in nfkc/compatible, Cinch checks the answer is UTF-8, which unicodedata does not; in nfkc/compatible, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not.
+
+What each checks of its input:
+
+- every other case, cinch-unicode: the text is in the form already, the answer is UTF-8 (read in the source, unicode/normalization.cinch at bf2c11f, settled-until and from-start)
+- every other case, unicode-normalization: the text is UTF-8 (read in the source, unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- every other case, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
+- `nfc/ascii`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch at bf2c11f, settled-until)
+- `nfc/ascii`, unicode-normalization: the text is UTF-8 (read in the source, unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- `nfc/ascii`, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
+- `nfc/composed`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch at bf2c11f, settled-until)
+- `nfc/composed`, unicode-normalization: the text is UTF-8 (read in the source, unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- `nfc/composed`, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
+- `is-nfc/`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch at bf2c11f, settled-until)
+- `is-nfc/`, unicode-normalization: the text is UTF-8, the text is in the form already (read in the source, unicode-normalization 0.1.26, src/quick_check.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- `is-nfc/`, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
