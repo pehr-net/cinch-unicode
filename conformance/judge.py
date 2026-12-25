@@ -8,7 +8,8 @@
      Only characters its Unicode version has are used: Unicode promises those never change.
 
   d. bytes that may not be UTF-8: each of utf8_strings' short strings alone, and those of up to two bytes and
-     the named ones before, between and after a letter and its mark, against Python's own decoder;
+     the named ones before, between and after a letter and its mark, and at 130 places in a longer text, against
+     Python's own decoder;
   e. hostile texts, of 100,000 and 200,000 characters: marks in the worst order for sorting, runs just past the
      length at which the sort changes, one mark repeated, and the characters that grow most. The answers are
      judged, and so are the instructions, by callgrind: twice the text may take 2.2 times as many at most, so
@@ -76,6 +77,12 @@ def byte_cases():
         for a, b in around:
             for form in range(4):
                 yield form, a.encode() + s + b.encode()
+    # Every place in a block of up to 64 bytes, and across the edge of the next, as a vector reader meets them.
+    whole = [c.encode() for c in ('\u0301', '\u00e9', '\uac01', '\ufdfa', '\U0001d160')]
+    for s in (*map(bytes.fromhex, broken.values()), *whole):
+        for before in range(130):
+            for after in (0, 70):
+                yield 0, b'a' * before + s + b'a' * after
 
 
 def judge_bytes(program, work):
