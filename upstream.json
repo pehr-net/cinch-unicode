@@ -64,6 +64,186 @@
     "DerivedNormalizationProps.txt": "tools/unicode_tables.py reads it"
    }
   },
+  "idna-mapping-table": {
+   "url": "https://www.unicode.org/Public/18.0.0/idna/IdnaMappingTable.txt",
+   "sha256": "a03b1eb38032268c696406a83f0972d6a815acd2c8d4151d42ec0fda70ffced1",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For IDNA, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "idna-test-v2": {
+   "url": "https://www.unicode.org/Public/18.0.0/idna/IdnaTestV2.txt",
+   "sha256": "0236b75c5b20dfd857b3b5cf75509887959d6ab00d6c7bda9b7dc3df518c1fde",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For IDNA, which is not written yet: its test, fetched and read by nothing so far."
+  },
+  "grapheme-break-property": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakProperty.txt",
+   "sha256": "0839dcb79e4ac639ecd538b1abf7c9d22e3f9dd265b7e182d33627aa4d75b45a",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For text segmentation, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "grapheme-break-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/GraphemeBreakTest.txt",
+   "sha256": "b0cf047ee94485bbdc846de2b902f5f8a815f6b674f9d04223cddadd91c9df31",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For text segmentation, which is not written yet: its test, fetched and read by nothing so far."
+  },
+  "word-break-property": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/WordBreakProperty.txt",
+   "sha256": "8dbfa17063e11084201f33c3e76d485d3b9166930c71db8e39ed1c9234171aec",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For text segmentation, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "word-break-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/WordBreakTest.txt",
+   "sha256": "3dd70c071781276067c680d87303f60434adce7b067bd063194af374edad86a5",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For text segmentation, which is not written yet: its test, fetched and read by nothing so far."
+  },
+  "sentence-break-property": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/SentenceBreakProperty.txt",
+   "sha256": "0ac10c9d6dca3b33ac695ff0968f26356465a51626950c463b3dce8fa07e61cc",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For text segmentation, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "sentence-break-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/SentenceBreakTest.txt",
+   "sha256": "84ca7516e7bd1203ab7e8d888ae77f0a0af0a254d10e09a2847000588848885c",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For text segmentation, which is not written yet: its test, fetched and read by nothing so far."
+  },
+  "emoji-data": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-data.txt",
+   "sha256": "80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For text segmentation, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "derived-core-properties": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/DerivedCoreProperties.txt",
+   "sha256": "09c928886a178fcafd93c29e4bd59073a058e5a100b716d425cb563ab50f68c9",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For IDNA and text segmentation, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "line-break": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/LineBreak.txt",
+   "sha256": "ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For line breaking, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "east-asian-width": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/EastAsianWidth.txt",
+   "sha256": "a0cf29eacd00cfcaec4381c6b7c281685f18dbb4e7ff82b4076ccb342ca839aa",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For line breaking, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "line-break-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/auxiliary/LineBreakTest.txt",
+   "sha256": "fd9ff9eca411080085b41471bba79ae19d9db2e16924f9770b8509f1affd3f95",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For line breaking, which is not written yet: its test, fetched and read by nothing so far."
+  },
+  "derived-bidi-class": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedBidiClass.txt",
+   "sha256": "d9e23222522551348ea1ccfbb4f62efbf98982afb95840f8959c08ed992c5607",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For bidi and IDNA, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "bidi-brackets": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/BidiBrackets.txt",
+   "sha256": "4b3b62e4a14b84ee752808c810c602534921c09a4a1bf78cfbee566d66c125b3",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For bidi, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "bidi-mirroring": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/BidiMirroring.txt",
+   "sha256": "cd54810ebf52f0e61a730c8b9cb25975de6c85f6d788a559b416afd548923fd6",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "format-spec"
+   ],
+   "note": "For bidi, which is not written yet: its data, fetched and read by nothing so far."
+  },
+  "bidi-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/BidiTest.txt",
+   "sha256": "9af2f882a4ab50912e388f069a673b94eacd82fa6d07d20a3ff7f3c759e905aa",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For bidi, which is not written yet: its test, fetched and read by nothing so far."
+  },
+  "bidi-character-test": {
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/BidiCharacterTest.txt",
+   "sha256": "045b24d2c8ab066951bd32fe8c6b4de34647f72b5b1c7df0265f24ab53573e01",
+   "licence": "Unicode-3.0",
+   "licence_file": "license.txt",
+   "roles": [
+    "conformance-suite"
+   ],
+   "note": "For bidi, which is not written yet: its test, fetched and read by nothing so far."
+  },
   "unicode-licence": {
    "url": "https://www.unicode.org/license.txt",
    "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
