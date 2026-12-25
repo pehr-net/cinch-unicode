@@ -1,5 +1,5 @@
-# Download Unicode's files at the version upstream.json pins into $PORT_SRC/unicode, from unicode.org only,
-# running none of it (port.json, step "fetch"):
+# Download Unicode's files at the version upstream.json pins into $PORT_SRC/unicode, from unicode.org, and
+# the crates routes/crates/Cargo.lock names, from crates.io, running none of it (port.json, step "fetch"):
 #   a. NormalizationTest.txt, which judges the four forms;
 #   b. UnicodeData.txt, CompositionExclusions.txt and DerivedNormalizationProps.txt, which
 #      tools/unicode_tables.py makes the table from;
@@ -23,3 +23,4 @@ for url in "$base"/{NormalizationTest,UnicodeData,CompositionExclusions,DerivedN
   echo "$got  $(stat -c %s "$f")  $url${want:+  as pinned}"
   [ -n "$want" ] || echo "  not pinned yet: write this hash in upstream.json"
 done
+cargo fetch --locked --quiet --manifest-path routes/crates/Cargo.toml

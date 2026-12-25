@@ -45,25 +45,8 @@ LONG = {
 PLACES = {'start': ('', 'e\u0301'), 'middle': ('e', '\u0301'), 'end': ('e\u0301', '')}
 
 
-def in_order(text):
-    """The text with each run of combining marks in the order of their classes, equal classes as they were (the
-    standard's canonical ordering). unicodedata orders a run by insertion, too slow for the longest one here
-    unless the run is in order already; normalizing gives the same answer either way."""
-    out, run = [], []
-    for c in text:
-        if unicodedata.combining(c):
-            run.append(c)
-        else:
-            out += sorted(run, key=unicodedata.combining) + [c]
-            run = []
-    return ''.join(out + sorted(run, key=unicodedata.combining))
-
-
 def main():
     routes = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'routes')
-    sample = 'a' + MARKS * 500
-    assert all(unicodedata.normalize(f.upper(), t) == unicodedata.normalize(f.upper(), in_order(t))
-               for f in FORMS for t in [sample, *TEXTS.values()])
     cases = []
     for name, text in (TEXTS | LONG).items():
         arg = [{'hex': text.encode().hex()}]
@@ -72,7 +55,7 @@ def main():
             with open(os.path.join(routes, f'{name}.txt'), 'wb') as f:
                 f.write(text.encode())
         for form in FORMS:
-            want = unicodedata.normalize(form.upper(), in_order(text) if name in LONG else text)
+            want = unicodedata.normalize(form.upper(), text)
             cases.append({'name': f'{form}/{name}', 'export': form, 'args': arg, 'output_len': len(want.encode()),
                           'output_sha256': hashlib.sha256(want.encode()).hexdigest()})
             cases.append({'name': f'is-{form}/{name}', 'export': f'is_{form}', 'args': arg, 'returns': int(want == text)})

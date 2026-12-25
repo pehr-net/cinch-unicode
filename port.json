@@ -4,7 +4,12 @@
   "LICENSE",
   "LICENSE.unicode",
   "NOTICE",
+  "bench/compare.py",
+  "bench/record.py",
   "cinch-unicode.cinch",
+  "compare.cinch",
+  "competitors/Cargo.toml",
+  "competitors/src",
   "conformance",
   "conformance.cinch",
   "docs/package-readme.md",
@@ -12,6 +17,7 @@
   "package.toml",
   "port.json",
   "proofs",
+  "routes",
   "steps",
   "tools",
   "unicode",
@@ -30,7 +36,7 @@
  },
  "steps": {
   "fetch": {
-   "help": "writes PORT_SRC/unicode: Unicode's test file, the three files the table is made from, and its licence text, at upstream.json's version, from unicode.org",
+   "help": "writes PORT_SRC/unicode: Unicode's test file, the three files the table is made from, and its licence text, at upstream.json's version, from unicode.org; and the crates routes/crates locks, from crates.io",
    "sandbox": "fetch",
    "script": "steps/fetch.sh"
   },
@@ -70,6 +76,33 @@
      "as": "file"
     }
    ]
+  },
+  "compare": {
+   "help": "this library, the unicode-normalization crate and Python's unicodedata timed in one Stage 3 process through the routes; the record into bench/results/. Arguments: --launches N, --rounds N",
+   "sandbox": "build",
+   "script": "steps/compare.sh",
+   "timing": true,
+   "bring_back": [
+    {
+     "from": "record.json",
+     "to": "bench/results/",
+     "as": "record"
+    }
+   ]
+  }
+ },
+ "benches": {
+  "compare": {
+   "subject": "normalize Unicode text",
+   "cases": {
+    "nfc/ascii": "930,000 bytes of ASCII to NFC, which leaves it as it is",
+    "nfc/composed": "113,000 characters of seven scripts to NFC, which they are in already",
+    "nfc/decomposed": "the same text to NFC from its NFD",
+    "nfd/composed": "the same text to NFD",
+    "nfkc/compatible": "56,000 ligatures, full-width letters and the like to NFKC",
+    "nfc/marks": "one letter with 30,000 combining marks, never in order, to NFC",
+    "is-nfc/composed": "ask whether 113,000 characters of seven scripts are in NFC"
+   }
   }
  },
  "proofs": {

@@ -1,0 +1,164 @@
+-- | This library against the libraries it competes with, in one process: the Rust crate
+-- unicode-normalization and Python's own unicodedata, through cinch-bindings' `crates` and `pypi` routes.
+-- Built on Stage 3 with both routes and run by bench/compare.py (port.json, step "compare").
+-- cinch-semver's compare.cinch, its pattern copied.
+--
+-- Seven cases, each a call per library per round, timed around that one call by portbench's clocks
+-- (competitors/src/clocks.rs), so no library pays process start-up:
+--
+--   nfc/ascii         ASCII, which every form leaves as it is.
+--   nfc/composed      text of seven scripts, in NFC already.
+--   nfc/decomposed    the same text from its NFD.
+--   nfd/composed      the same text to its NFD.
+--   nfkc/compatible   ligatures, full-width letters and other characters NFKC replaces.
+--   nfc/marks         one letter with a long run of combining marks, never in order.
+--   is-nfc/composed   whether the text of nfc/composed is in NFC.
+--
+-- Each library gets the text as its own string, whose encoding it takes as known to be good, and gives a
+-- string back. The clock stops when it has; reading the answer's bytes and dropping it come after.
+--
+-- Prints one line per case, library and round: case, library, wall ns, the calling thread's CPU ns, the
+-- process's CPU ns, the CPU the call started and ended on, and the answer: how many bytes, -1 when they
+-- are not the bytes expected, or 1 or 0 for is-nfc. What is expected is this library's own answer before the
+-- first round, so -1 is a disagreement and bench/compare.py refuses the run. The rounds interleave the
+-- libraries. They are 21, or what PORTBENCH_ROUNDS says.
+
+import data/bytes as bytes
+import data/list as list
+import data/nat as nat
+import data/string (String)
+import data/string as string
+import route/held (Held, held-bytes, release, with-text)
+import route/py (py-str)
+import unicode/normalization (NFC, is-normalized, nfc, nfd, nfkc)
+
+foreign import ccall "portbench_wall_ns" now-ns: [IO] I64
+foreign import ccall "portbench_thread_cpu_ns" thread-cpu-ns: [IO] I64
+foreign import ccall "portbench_process_cpu_ns" process-cpu-ns: [IO] I64
+foreign import ccall "portbench_cpu" cpu-now: [IO] I64
+foreign import ccall "unicode_competitors::rounds" rounds-from: I64 -> [IO] I64
+foreign import ccall "unicode_competitors::nfc" rs-nfc: Held -> [IO] Held
+foreign import ccall "unicode_competitors::nfd" rs-nfd: Held -> [IO] Held
+foreign import ccall "unicode_competitors::nfkc" rs-nfkc: Held -> [IO] Held
+foreign import ccall "unicode_competitors::is_nfc" rs-is-nfc: Held -> [IO] I64
+foreign import ccall "py:unicodedata.normalize" py-normalize: Held -> Held -> [IO] Held
+foreign import ccall "py:unicodedata.is_normalized" py-is-normalized: Held -> Held -> [IO] I64
+
+-- | A sentence, its letters all ASCII.
+plain: String
+plain = "The same text can be written in more than one way, and a search for one must find the other. "
+
+-- | Words of French, Vietnamese, Greek, Russian, Hindi, Korean and Japanese, composed.
+many-scripts: String
+many-scripts =
+  "D\u{E9}j\u{E0} l'\u{E9}t\u{E9}, for\u{EA}t no\u{EB}l. Ti\u{1EBF}ng Vi\u{1EC7}t, \u{111}\u{1B0}\u{1EDD}ng ph\u{1ED1}. \u{395}\u{3BB}\u{3BB}\u{3B7}\u{3BD}\u{3B9}\u{3BA}\u{3AC}, \u{3BA}\u{3B1}\u{3BB}\u{3B7}\u{3BC}\u{3AD}\u{3C1}\u{3B1}. \u{419}\u{43E}\u{433}\u{443}\u{440}\u{442}, \u{451}\u{43B}\u{43A}\u{430}. \u{939}\u{93F}\u{928}\u{94D}\u{926}\u{940} \u{92D}\u{93E}\u{937}\u{93E}. \u{D55C}\u{AD6D}\u{C5B4} \u{C548}\u{B155}\u{D558}\u{C138}\u{C694}. \u{30AC}\u{30E9}\u{30B9}\u{3068}\u{3054}\u{98EF}. "
+
+-- | Characters kept for compatibility: ligatures, full-width letters, circled digits, fractions, units and
+-- half-width katakana.
+compatible: String
+compatible = "\u{FB01}ne o\u{FB03}ce \u{FF35}\u{FF4E}\u{FF49} \u{2460}\u{2461} \u{BD} x\u{B2} \u{338F} \u{FF76}\u{FF9E}\u{FF97}\u{FF7D} "
+
+-- | n times three marks of the classes 230, 220 and 10.
+marks: Nat -> String
+marks n = string/concat "a" (string/repeat n "\u{301}\u{323}\u{5B0}")
+
+nat-of: I64 -> Nat
+nat-of x = if 0 <= x then nat/from-i64 x else 0
+
+say: String -> [IO] Unit
+say s = ioWrite (string/to-bytes (string/concat s "\n"))
+
+sp: String -> String -> String
+sp a b = string/concat a (string/concat " " b)
+
+-- | One timed call, and its answer read once the clock has stopped. The CPU clocks are read outside the
+-- wall clock, so their own cost stays out of the wall time.
+timed: forall a. String -> String -> (Unit -> [IO] a) -> (a -> [IO] I64) -> [IO] Unit
+timed workload name call answer = do
+  c0 <- cpu-now
+  p0 <- process-cpu-ns
+  h0 <- thread-cpu-ns
+  t0 <- now-ns
+  got <- call ()
+  t1 <- now-ns
+  h1 <- thread-cpu-ns
+  p1 <- process-cpu-ns
+  c1 <- cpu-now
+  n <- answer got
+  say (sp workload (sp name (string/join (list/map string/from-i64 [
+    wrapping-sub-i64 t1 t0, wrapping-sub-i64 h1 h0, wrapping-sub-i64 p1 p0, c0, c1, n]) " ")))
+
+ours: String
+ours = "cinch-unicode"
+
+rust: String
+rust = "unicode-normalization"
+
+python: String
+python = "unicodedata"
+
+-- | How many bytes an answer has, or -1 when it is not the one expected.
+size: Bytes -> Bytes -> I64
+size want got = if got == want then bytes/len-i64 got else -1
+
+held-size: Bytes -> Held -> [IO] I64
+held-size want h = do
+  got <- held-bytes h
+  _ <- release h
+  case got of
+    Some b -> size want b
+    None -> -1
+
+-- | One case: its name, our function, the crate's, Python's name for the form, and the text, as each library's own.
+data Case = {
+  title: String, form: String -> String, crate: Held -> [IO] Held, py-form: Held,
+  text: String, py-text: Held, want: Bytes }
+
+make: String -> (String -> String) -> (Held -> [IO] Held) -> String -> String -> [IO] Case
+make title form crate name text = do
+  f <- py-str name
+  t <- py-str text
+  Case {
+    title = title, form = form, crate = crate, py-form = f, text = text, py-text = t, want = string/to-bytes (form text) }
+
+run-case: Case -> [IO] Unit
+run-case c = do
+  _ <- timed c.title ours (\_ -> c.form c.text) (\s -> size c.want (string/to-bytes s))
+  _ <- with-text c.text (\t -> timed c.title rust (\_ -> c.crate t) (\h -> held-size c.want h))
+  timed c.title python (\_ -> py-normalize c.py-form c.py-text) (\h -> held-size c.want h)
+
+run-cases: List Case -> [IO] Unit
+run-cases cs = case cs of
+  Nil -> ()
+  Cons c rest -> do
+    _ <- run-case c
+    run-cases rest
+
+-- | is-nfc/composed, on the case whose text it asks about.
+run-is: Case -> [IO] Unit
+run-is c = do
+  let title = "is-nfc/composed"
+  _ <- timed title ours (\_ -> if is-normalized NFC c.text then 1 else 0) (\n -> n)
+  _ <- with-text c.text (\t -> timed title rust (\_ -> rs-is-nfc t) (\n -> n))
+  timed title python (\_ -> py-is-normalized c.py-form c.py-text) (\n -> n)
+
+#[decreases(k)]
+rounds: List Case -> Case -> Nat -> [IO] Unit
+rounds cs composed k =
+  if k == 0 then () else do
+    _ <- run-cases cs
+    _ <- run-is composed
+    rounds cs composed (k - 1)
+
+main: [IO] Int
+main = do
+  let text = string/repeat 1000 many-scripts
+  k <- rounds-from 21
+  ascii <- make "nfc/ascii" nfc (\h -> rs-nfc h) "NFC" (string/repeat 10000 plain)
+  composed <- make "nfc/composed" nfc (\h -> rs-nfc h) "NFC" text
+  decomposed <- make "nfc/decomposed" nfc (\h -> rs-nfc h) "NFC" (nfd text)
+  decomposing <- make "nfd/composed" nfd (\h -> rs-nfd h) "NFD" text
+  replaced <- make "nfkc/compatible" nfkc (\h -> rs-nfkc h) "NFKC" (string/repeat 2000 compatible)
+  run <- make "nfc/marks" nfc (\h -> rs-nfc h) "NFC" (marks 10000)
+  _ <- rounds [ascii, composed, decomposed, decomposing, replaced, run] composed (nat-of k)
+  0

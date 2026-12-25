@@ -71,6 +71,16 @@ Through [cinch-ports](../cinch-ports/README.md): `python3 ../cinch-ports/run.py 
 - **Hostile lengths:** 100,000 and 200,000 characters of marks in the worst order for sorting, and of the characters
   that grow most. The instructions are counted, and must not grow faster than the text.
 
+Who judges, and what each shares with this library:
+
+- **Unicode's test file** gives its own answers. The table is made from other files of the same release.
+- **Python's `unicodedata`** is another implementation, in C, with a table of its own made from Unicode 16.0's files. It
+  judges the random text and every route case, a letter with 500,000 combining marks among them. Those texts keep to
+  characters Unicode 16.0 has, and Unicode promises that their answers never change.
+
+`compare` times this library beside the Rust crate unicode-normalization and Python's `unicodedata`, in one process and
+on seven texts, and stops if any answer differs. No record of it is published yet.
+
 ## Licence
 
 Apache-2.0 for the code, Unicode-3.0 for the tables: `LICENSE`, `LICENSE.unicode`, `NOTICE`. Anything built

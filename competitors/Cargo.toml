@@ -1,0 +1,20 @@
+# The Rust side of compare.cinch: the unicode-normalization crate's forms collected into a String, as a Rust
+# program would write it, and the clocks around every timed call (cinch-ports' portbench/README.md, "Clocks").
+[package]
+name = "unicode-competitors"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Standalone: not part of any enclosing workspace.
+[workspace]
+
+[lib]
+name = "unicode_competitors"
+
+[dependencies]
+# (MIT OR Apache-2.0) AND Unicode-3.0; the release upstream.json pins.
+unicode-normalization = "=0.1.26"
+
+[profile.release]
+panic = "abort"
