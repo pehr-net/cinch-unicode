@@ -4,53 +4,53 @@
 
 Every bench record in [bench/results/](../results/), newest first, rendered by portbench render.py (its README says what a record holds and how these figures are computed). A figure is quoted with its machine and compiler, and between implementations only within one run.
 
-## cinch-unicode against unicode-normalization: from 10x faster (nfc/ascii) to 19x slower (nfc/marks) (time per call, lower is faster): normalize Unicode text · unicode/compare/2026-12-25T1337-chatg
+## cinch-unicode against unicode-normalization: from 2.8x slower (nfc/ascii) to 20x slower (nfc/marks) (time per call, lower is faster): normalize Unicode text · unicode/compare/2026-12-25T1512-chatg
 
-Reference: `unicode/compare/2026-12-25T1337-chatg`.
+Reference: `unicode/compare/2026-12-25T1512-chatg`.
 
-- Machine: chatg, 12 cores (Intel(R) Core(TM) Ultra X7 358H, microcode 0x11a), a KVM guest on girdwood, kernel 7.0.0-56-generic, load 0.4, 0.8, 2.1 at the start
+- Machine: chatg, 12 cores (Intel(R) Core(TM) Ultra X7 358H, microcode 0x11a), a KVM guest on girdwood, kernel 7.0.0-56-generic, load 0.6, 1.7, 7.8 at the start
 - Compiler: Cinch Stage 3 at upstream `dd48b4847` (2026-12-24), unpatched; `--opt 2`, LTO thin
 - Implementations:
-  - cinch-unicode (Cinch): cinch-unicode at `bf2c11ff2`
-  - unicode-normalization (Rust crate): unicode-normalization 0.1.26, cinch-bindings' crates route, one call a case: the form collected into a String (competitors/src/lib.rs)
+  - cinch-unicode (Cinch): cinch-unicode at `0355ba682`
+  - unicode-normalization (Rust crate): unicode-normalization 0.1.26, cinch-bindings' crates route, one call a case: the form collected into a String (competitors/src/lib.rs), the crate's quick check first
   - unicodedata (Python package): unicodedata CPython 3.14.4, cinch-bindings' pypi route, CPython embedded; its tables are Unicode 16.0.0
-- Upstream: normalization-test (an archive), unicode-normalization `16c9597b7`, unicode-data (an archive), composition-exclusions (an archive), derived-normalization-props (an archive), unicode-licence (an archive)
+- Upstream: normalization-test (an archive, sha256 `25a50d816`), unicode-normalization `16c9597b7`, unicode-data (an archive, sha256 `0736451de`), composition-exclusions (an archive, sha256 `c759b100e`), derived-normalization-props (an archive, sha256 `98ac7f67d`), idna-mapping-table (an archive, sha256 `a03b1eb38`), idna-test-v2 (an archive, sha256 `0236b75c5`), grapheme-break-property (an archive, sha256 `0839dcb79`), grapheme-break-test (an archive, sha256 `b0cf047ee`), word-break-property (an archive, sha256 `8dbfa1706`), word-break-test (an archive, sha256 `3dd70c071`), sentence-break-property (an archive, sha256 `0ac10c9d6`), sentence-break-test (an archive, sha256 `84ca7516e`), emoji-data (an archive, sha256 `80d00f8e6`), derived-core-properties (an archive, sha256 `09c928886`), line-break (an archive, sha256 `ae8cf1970`), east-asian-width (an archive, sha256 `a0cf29eac`), line-break-test (an archive, sha256 `fd9ff9eca`), derived-bidi-class (an archive, sha256 `d9e232225`), bidi-brackets (an archive, sha256 `4b3b62e4a`), bidi-mirroring (an archive, sha256 `cd54810eb`), bidi-test (an archive, sha256 `9af2f882a`), bidi-character-test (an archive, sha256 `045b24d2c`), unicode-licence (an archive, sha256 `e7a93b009`)
 - Launches: 10, each 20 rounds measured after 1 warm-up, the implementations interleaved within each round; every interval is over the launches; clock: portbench's clocks (clocks.rs) around one call: CLOCK_MONOTONIC as real_time, the calling thread's CPU time as cpu_time, the process's as process_cpu_time
-- Run: steal 0.00% of the machine's CPU time; other work kept 0.01 CPUs busy on average; process CPU time over wall time cinch-unicode 1.00, unicode-normalization 1.00, unicodedata 1.00
+- Run: steal 0.01% of the machine's CPU time; other work kept 0.01 CPUs busy on average; process CPU time over wall time cinch-unicode 1.00, unicode-normalization 1.00, unicodedata 1.00
 - Notes: One call a case, on a text each library holds as its own string: 930,000 bytes of ASCII; 203,000 bytes of seven scripts, in NFC, or the same text in NFD; 108,000 bytes of compatibility characters; and one letter with 30,000 combining marks. All but the last repeat a sentence of 28 to 113 characters, so caches and branch predictors do better than on a longer text. Every character is in Unicode 16.0, so the libraries' versions of Unicode make no difference to the answers.
-- Record: [2026-12-25T1337-chatg.json](../results/2026-12-25T1337-chatg.json)
+- Record: [2026-12-25T1512-chatg.json](../results/2026-12-25T1512-chatg.json)
 
-![cinch-unicode against unicode-normalization: from 10x faster (nfc/ascii) to 19x slower (nfc/marks) (time per call, lower is faster): normalize Unicode text · unicode/compare/2026-12-25T1337-chatg](./2026-12-25T1337-chatg.svg)
+![cinch-unicode against unicode-normalization: from 2.8x slower (nfc/ascii) to 20x slower (nfc/marks) (time per call, lower is faster): normalize Unicode text · unicode/compare/2026-12-25T1512-chatg](./2026-12-25T1512-chatg.svg)
 
 Each round is a faint dot and each median a large one with its 95% interval; the axis is logarithmic.
 
-**normalize Unicode text, `unicode/compare/2026-12-25T1337-chatg`: time per call in milliseconds, and Cinch's time over each other's.** Cinch is faster than unicode-normalization in 1 of 7 cases and slower in 6; faster than unicodedata in 0 of 7 cases and slower in 7. A time is the median of 10 launches' medians, each over 20 rounds; a ratio is each launch's median of its rounds paired, then the median over launches, and below 1 Cinch is faster.
+**normalize Unicode text, `unicode/compare/2026-12-25T1512-chatg`: time per call in milliseconds, and Cinch's time over each other's.** Cinch is faster than unicode-normalization in 0 of 7 cases and slower in 7; faster than unicodedata in 0 of 7 cases and slower in 7. A time is the median of 10 launches' medians, each over 20 rounds; a ratio is each launch's median of its rounds paired, then the median over launches, and below 1 Cinch is faster.
 
 | case: what it times | cinch-unicode, ms per call | unicode-normalization, ms per call | Cinch / unicode-normalization, time ratio, below 1 = Cinch faster | unicodedata, ms per call | Cinch / unicodedata, time ratio, below 1 = Cinch faster |
 |---|---|---|---|---|---|
-| 930,000 bytes of ASCII to NFC, which leaves it as it is (nfc/ascii) | 0.624 | 6.48 | 0.0960 | 0.000714 | 914 |
-| 113,000 characters of seven scripts to NFC, which they are in already (nfc/composed) | 2.94 | 1.29 | 2.28 | 0.114 | 25.8 |
-| the same text to NFC from its NFD (nfc/decomposed) | 18.1 | 1.34 | 13.4 | 2.60 | 6.94 |
-| the same text to NFD (nfd/composed) | 12.8 | 0.903 | 14.2 | 0.520 | 24.6 |
-| 56,000 ligatures, full-width letters and the like to NFKC (nfkc/compatible) | 7.25 | 0.640 | 11.3 | 1.13 | 6.41 |
-| one letter with 30,000 combining marks, never in order, to NFC (nfc/marks) | 5.33 | 0.273 | 19.5 | 0.689 | 7.73 |
-| ask whether 113,000 characters of seven scripts are in NFC (is-nfc/composed) | 2.94 | 0.368 | 8.00 | 0.120 | 24.4 |
+| 930,000 bytes of ASCII to NFC, which leaves it as it is (nfc/ascii) | 0.630 | 0.224 | 2.80 | 0.000767 | 818 |
+| 113,000 characters of seven scripts to NFC, which they are in already (nfc/composed) | 2.91 | 0.296 | 9.83 | 0.116 | 25.1 |
+| the same text to NFC from its NFD (nfc/decomposed) | 18.7 | 1.63 | 11.5 | 2.64 | 7.11 |
+| the same text to NFD (nfd/composed) | 13.0 | 0.830 | 15.6 | 0.505 | 25.6 |
+| 56,000 ligatures, full-width letters and the like to NFKC (nfkc/compatible) | 7.25 | 0.597 | 12.1 | 1.14 | 6.39 |
+| one letter with 30,000 combining marks, never in order, to NFC (nfc/marks) | 5.34 | 0.262 | 20.4 | 0.699 | 7.65 |
+| ask whether 113,000 characters of seven scripts are in NFC (is-nfc/composed) | 2.95 | 0.295 | 10.0 | 0.121 | 24.5 |
 
 Every difference is significant at p < 0.05 (Wilcoxon's signed-rank test on the paired ratios, and the 95% interval lies beyond 1 by more than 5%, the spread between separate runs).
 
-Not like for like: in is-nfc/composed, unicode-normalization checks the text is UTF-8, which Cinch does not; in nfc/ascii, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already, which unicode-normalization does not; in nfc/composed, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already, which unicode-normalization does not; in nfc/decomposed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfc/decomposed, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not; in nfc/marks, Cinch checks the answer is UTF-8, which unicodedata does not; in nfc/marks, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not; in nfd/composed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfd/composed, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not; in nfkc/compatible, Cinch checks the answer is UTF-8, which unicodedata does not; in nfkc/compatible, unicode-normalization checks the text is UTF-8, which Cinch does not, and Cinch checks the text is in the form already and the answer is UTF-8, which unicode-normalization does not.
+Not like for like: in nfc/decomposed, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfc/decomposed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfc/marks, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfc/marks, Cinch checks the answer is UTF-8, which unicodedata does not; in nfd/composed, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfd/composed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfkc/compatible, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfkc/compatible, Cinch checks the answer is UTF-8, which unicodedata does not.
 
 What each checks of its input:
 
-- every other case, cinch-unicode: the text is in the form already, the answer is UTF-8 (read in the source, unicode/normalization.cinch at bf2c11f, settled-until and from-start)
-- every other case, unicode-normalization: the text is UTF-8 (read in the source, unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- every other case, cinch-unicode: the text is in the form already, the answer is UTF-8 (read in the source, unicode/normalization.cinch, settled-until and from-start)
+- every other case, unicode-normalization: the text is in the form already (read in the source, unicode-normalization 0.1.26, src/quick_check.rs, is_nfc_quick and its like, called first by competitors/src/lib.rs)
 - every other case, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
-- `nfc/ascii`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch at bf2c11f, settled-until)
-- `nfc/ascii`, unicode-normalization: the text is UTF-8 (read in the source, unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- `nfc/ascii`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch, settled-until)
+- `nfc/ascii`, unicode-normalization: the text is in the form already (read in the source, unicode-normalization 0.1.26, src/quick_check.rs, is_nfc_quick and its like, called first by competitors/src/lib.rs)
 - `nfc/ascii`, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
-- `nfc/composed`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch at bf2c11f, settled-until)
-- `nfc/composed`, unicode-normalization: the text is UTF-8 (read in the source, unicode-normalization 0.1.26, src/lib.rs, recompose.rs and decompose.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- `nfc/composed`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch, settled-until)
+- `nfc/composed`, unicode-normalization: the text is in the form already (read in the source, unicode-normalization 0.1.26, src/quick_check.rs, is_nfc_quick and its like, called first by competitors/src/lib.rs)
 - `nfc/composed`, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
-- `is-nfc/`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch at bf2c11f, settled-until)
-- `is-nfc/`, unicode-normalization: the text is UTF-8, the text is in the form already (read in the source, unicode-normalization 0.1.26, src/quick_check.rs; the UTF-8 check is the bridge's, cinch-bindings project/route/src/lib.rs at eff21d5)
+- `is-nfc/`, cinch-unicode: the text is in the form already (read in the source, unicode/normalization.cinch, settled-until)
+- `is-nfc/`, unicode-normalization: the text is in the form already (read in the source, unicode-normalization 0.1.26, src/quick_check.rs, is_nfc)
 - `is-nfc/`, unicodedata: the text is in the form already (read in the source, CPython 3.14.4, Modules/unicodedata.c, is_normalized_quickcheck)
