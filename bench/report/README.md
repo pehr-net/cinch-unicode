@@ -38,7 +38,7 @@ Each round is a faint dot and each median a large one with its 95% interval; the
 
 Every difference is significant at p < 0.05 (Wilcoxon's signed-rank test on the paired ratios, and the 95% interval lies beyond 1 by more than 5%, the spread between separate runs).
 
-Not like for like: in nfc/decomposed, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfc/decomposed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfc/marks, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfc/marks, Cinch checks the answer is UTF-8, which unicodedata does not; in nfd/composed, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfd/composed, Cinch checks the answer is UTF-8, which unicodedata does not; in nfkc/compatible, Cinch checks the answer is UTF-8, which unicode-normalization does not; in nfkc/compatible, Cinch checks the answer is UTF-8, which unicodedata does not.
+Not like for like: Cinch checks the answer is UTF-8, which unicode-normalization does not (in nfc/decomposed, nfd/, nfkc/, nfc/marks); Cinch checks the answer is UTF-8, which unicodedata does not (in nfc/decomposed, nfd/, nfkc/, nfc/marks).
 
 What each checks of its input:
 
